@@ -23,14 +23,15 @@ export const oid = id => { try { return new ObjectId(String(id)) } catch { retur
 
 const secret = () => new TextEncoder().encode(process.env.JWT_SECRET)
 const COOKIE = 'orbit_session'
+const SECURE = process.env.VERCEL ? 'Secure; ' : ''
 
 export async function setSession(res, userId) {
   const token = await new SignJWT({ sub: String(userId) })
     .setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('30d').sign(secret())
-  res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`)
+  res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; ${SECURE}SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`)
 }
 export const clearSession = res =>
-  res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`)
+  res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; ${SECURE}SameSite=Lax; Max-Age=0`)
 
 export async function userId(req) {
   const m = (req.headers.cookie || '').match(new RegExp(`${COOKIE}=([^;]+)`))
