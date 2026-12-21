@@ -60,8 +60,8 @@ async function build({ view, tasks, projects, byId }) {
       ].filter(Boolean) })) }
     }
     case 'daily': {
-      const [q, a] = QUOTES[quoteIndex()]
-      return { title: 'Daily', subtitle: sub, sections: [{ heading: 'Quote of the day', text: [`"${q}" ${a}`] },
+      const [q, a, bk] = QUOTES[quoteIndex()]
+      return { title: 'Daily', subtitle: sub, sections: [{ heading: 'Quote of the day', text: [`"${q}" ${a}, ${bk}`] },
         { heading: 'Affirmation of the day', text: [AFFIRMATIONS[affirmationIndex()]] }, { heading: 'All affirmations', text: AFFIRMATIONS }] }
     }
     case 'admin': {

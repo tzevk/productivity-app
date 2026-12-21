@@ -215,7 +215,7 @@ export function TodayHero({ greeting, firstName, quote, onQuote, children }) {
             onChange={e => setPrefs({ intention: e.target.value, intentionDay: day })} onKeyDown={e => e.key === 'Enter' && e.target.blur()} />
         </label>
         <motion.button className="hero-quote" onClick={onQuote} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
-          <span>“{quote[0]}”</span><em>{quote[1]}</em>
+          <span>“{quote[0]}”</span><em>{quote[1]}, <i>{quote[2]}</i></em>
         </motion.button>
         {children}
       </div>

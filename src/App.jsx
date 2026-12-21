@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BookMarked, ListChecks, Sprout, UserRound, Mail, LockKeyhole, Eye, EyeOff, AlertCircle, CheckCircle2, Loader2, ArrowRight, Menu, Inbox as InboxIcon, FolderOpen } from 'lucide-react'
 import { Toaster, notify, ask as askToast, askText } from './toast'
-import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer } from 'lucide-react'
+import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon } from 'lucide-react'
 import { api, today, addDays, iso } from './lib'
 import { useWorkspace } from './store'
 import { Notes, Habits, HabitStrip, useHabits, QuoteCard, Daily } from './spaces'
@@ -10,6 +10,7 @@ import { Plans } from './plans'
 import { Journal } from './journal'
 import { People, ShareButton } from './people'
 import { Pomodoro, ArtBackdrop, TodayHero } from './pomodoro'
+import { Library, BookOfDay } from './library'
 import { QUOTES, quoteIndex } from './quotes'
 import { ExportMenu } from './ExportMenu'
 import { QuickAdd, TaskList, Board, Drawer, Palette, FocusTimer, Ring, PRIO_RANK } from './components'
@@ -23,7 +24,7 @@ const sortTasks = ts => [...ts].sort((a, b) =>
 export default function App() {
   const [user, setUser] = useState(undefined)
   useEffect(() => { api('auth?action=me').then(r => setUser(r.user)).catch(() => setUser(null)) }, [])
-  if (user === undefined) return <div className="splash"><span className="dot big" /></div>
+  if (user === undefined) return <Loader />
   return <>{user ? <Workspace user={user} onLogout={() => { setUser(null); notify('You are logged out', 'info', 'See you soon.') }} /> : <Auth onAuth={setUser} />}<Toaster /></>
 }
 
@@ -101,6 +102,37 @@ function Auth({ onAuth }) {
     </div>
   )
 }
+const EPIGRAPHS = {
+  upcoming: 'The days ahead, laid out like stepping stones.',
+  all: 'Everything you have promised yourself, gathered in one place.',
+  notes: 'Small thoughts, kept before they fly away.',
+  habits: 'Tiny, faithful things, done again tomorrow.',
+  business: 'Dreams, given a spine and a little arithmetic.',
+  journal: 'A page for today. Nothing more is asked of you.',
+  insights: 'A look back at the road, kindly.',
+  people: 'The few you let into the margins of your notebook.',
+  library: 'Books that have kept people company for centuries.',
+  admin: 'The keys to the house.',
+  daily: 'A line to carry with you through the day.',
+}
+const LINES = ['Opening your notebook', 'Turning to today\'s page', 'Dusting the shelves', 'Mixing the paints', 'Finding your place']
+function Loader() {
+  const [i, setI] = useState(() => Math.floor(Math.random() * LINES.length))
+  useEffect(() => { const t = setInterval(() => setI(v => (v + 1) % LINES.length), 1600); return () => clearInterval(t) }, [])
+  return (
+    <div className="splash" role="status" aria-label="Loading">
+      <div className="loader-book" aria-hidden>
+        <span className="lb-cover l" /><span className="lb-cover r" />
+        <span className="lb-page p1" /><span className="lb-page p2" /><span className="lb-page p3" />
+        <span className="lb-ribbon" />
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.p key={i} className="loader-line" initial={{ opacity: 0, y: 6, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }} transition={{ duration: 0.5 }}>{LINES[i]}</motion.p>
+      </AnimatePresence>
+    </div>
+  )
+}
+
 function Workspace({ user, onLogout }) {
   const ws = useWorkspace(user)
   const habits = useHabits()
@@ -171,6 +203,7 @@ function Workspace({ user, onLogout }) {
     { key: 'v-biz', label: 'Business plans', icon: <Briefcase size={14} />, run: () => setView({ type: 'business' }) },
     { key: 'v-journal', label: 'Journal', icon: <BookOpen size={14} />, run: () => setView({ type: 'journal' }) },
     { key: 'v-daily', label: 'Daily quote and affirmations', icon: <Quote size={14} />, run: () => setView({ type: 'daily' }) },
+    { key: 'v-lib', label: 'Library', icon: <LibraryIcon size={14} />, run: () => setView({ type: 'library' }) },
     { key: 'v-pomo', label: 'Pomodoro', icon: <Timer size={14} />, run: () => setView({ type: 'pomodoro' }) },
     { key: 'v-people', label: 'People and sharing', icon: <Users size={14} />, run: () => setView({ type: 'people' }) },
     { key: 'v-ins', label: 'Insights', icon: <BarChart3 size={14} />, run: () => setView({ type: 'insights' }) },
@@ -188,10 +221,10 @@ function Workspace({ user, onLogout }) {
   )
   const hour = new Date().getHours()
   const pageName = project ? project.name : { today: 'Today', upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin', notes: 'Notes',
-    habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily quote', people: 'People', pomodoro: 'Pomodoro' }[view.type]
+    habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily quote', people: 'People', pomodoro: 'Pomodoro', library: 'Library' }[view.type]
   useEffect(() => { document.title = `${pageName || 'Orbit'} | Orbit` }, [pageName])
   const title = project ? project.name : { today: `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user.name.split(' ')[0]}`,
-    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin', people: 'People and sharing', pomodoro: '', notes: 'Notes', habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: '' }[view.type]
+    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin', people: 'People and sharing', pomodoro: '', library: 'Library', notes: 'Notes', habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily' }[view.type]
 
   return (
     <div className="app">
@@ -216,6 +249,7 @@ function Workspace({ user, onLogout }) {
         {nav('business', 'Business plans', Briefcase)}
         {nav('journal', 'Journal', BookOpen)}
         {nav('daily', 'Daily', Quote)}
+        {nav('library', 'Library', LibraryIcon)}
         {nav('pomodoro', 'Pomodoro', Timer)}
         <div className="label">Review</div>
         {nav('insights', 'Insights', BarChart3)}
@@ -265,7 +299,7 @@ function Workspace({ user, onLogout }) {
                 {project && <Ring value={pct((project.shared ? ws.shared.tasks : tasks).filter(t => t.projectId === project.id))} color={project.color} size={44} />}
                 <div>
                   {view.type === 'today' && <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
-{project?.shared ? <><h1>{project.name}</h1><p className="shared-by"><EyeIcon size={13} />Shared by {project.ownerName}. You can read along; only they can make changes.</p></> : project ? <input className="h1" defaultValue={project.name} key={project.id} onBlur={e => e.target.value.trim() && ws.updateProject(project.id, { name: e.target.value.trim() })} /> : title && <h1>{title}</h1>}
+{project?.shared ? <><h1>{project.name}</h1><p className="shared-by"><EyeIcon size={13} />Shared by {project.ownerName}. You can read along; only they can make changes.</p></> : project ? <input className="h1" defaultValue={project.name} key={project.id} onBlur={e => e.target.value.trim() && ws.updateProject(project.id, { name: e.target.value.trim() })} /> : title && <><h1>{title}</h1>{EPIGRAPHS[view.type] && <p className="epigraph">{EPIGRAPHS[view.type]}</p>}</>}
                   {project && !project.shared && <input className="note" defaultValue={project.note} key={`n${project.id}`} placeholder="Add a description"
                     onBlur={e => ws.updateProject(project.id, { note: e.target.value })} />}
                 </div>
@@ -282,11 +316,11 @@ function Workspace({ user, onLogout }) {
               </div>
             </header>}
 
-            {view.type === 'admin' ? <Admin me={user} /> : view.type === 'people' ? <People onChange={ws.reload} /> : view.type === 'pomodoro' ? <Pomodoro tasks={tasks} /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
+            {view.type === 'admin' ? <Admin me={user} /> : view.type === 'people' ? <People onChange={ws.reload} /> : view.type === 'pomodoro' ? <Pomodoro tasks={tasks} /> : view.type === 'library' ? <Library /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
               : view.type === 'business' ? <Plans /> : view.type === 'daily' ? <Daily /> : view.type === 'journal' ? <Journal /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
               <>
                 {view.type === 'today' && <>
-                  <TodayStrip tasks={tasks} />
+                  <div className="today-row"><TodayStrip tasks={tasks} /><BookOfDay onOpen={() => setView({ type: 'library' })} /></div>
                   <HabitStrip habits={habits} />
                 </>}
                 {!project?.shared && <QuickAdd projects={projects} inputRef={addRef} onAdd={ws.addTask}

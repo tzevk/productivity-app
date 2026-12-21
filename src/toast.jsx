@@ -28,7 +28,7 @@ function AskBody({ t, close }) {
 }
 
 const ICON = { success: CheckCircle2, error: AlertCircle, info: Info, ask: HelpCircle }
-const LABEL = { success: 'All set', error: 'Something went astray', info: 'A small note', ask: 'Just checking' }
+const LABEL = { success: 'Written down', error: 'A small snag', info: 'A note in the margin', ask: 'Before you turn the page' }
 
 export function Toaster() {
   const [items, setItems] = useState([])

@@ -151,12 +151,12 @@ export function Habits({ habits }) {
 
 /* ---------- Daily quote ---------- */
 export function QuoteCard({ onOpen }) {
-  const [text, author] = QUOTES[quoteIndex()]
+  const [text, author, book] = QUOTES[quoteIndex()]
   return (
     <motion.button className="quote-card" onClick={onOpen} whileHover={{ y: -2 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <span className="label-sm">Today's thought</span>
       <p className="serif">{text}</p>
-      <span className="muted small">{author}</span>
+      <span className="muted small">{author}, <i>{book}</i></span>
     </motion.button>
   )
 }
@@ -164,14 +164,14 @@ export function QuoteCard({ onOpen }) {
 export function QuotePage() {
   const base = quoteIndex()
   const [i, setI] = useState(base)
-  const [favs, setFavs] = useState(() => JSON.parse(localStorage.getItem('orbit:favquotes') || '[]'))
+  const [favs, setFavs] = useState(() => JSON.parse(localStorage.getItem('orbit:favquotes:books') || '[]'))
   const [copied, setCopied] = useState(false)
-  useEffect(() => localStorage.setItem('orbit:favquotes', JSON.stringify(favs)), [favs])
+  useEffect(() => localStorage.setItem('orbit:favquotes:books', JSON.stringify(favs)), [favs])
   useEffect(() => {
     const k = e => { if (e.key === 'ArrowRight') setI(v => (v + 1) % QUOTES.length); if (e.key === 'ArrowLeft') setI(v => (v - 1 + QUOTES.length) % QUOTES.length) }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [])
-  const [text, author] = QUOTES[i]
+  const [text, author, book] = QUOTES[i]
   const fav = favs.includes(i)
   return (
     <div className="quote-page">
@@ -181,13 +181,13 @@ export function QuotePage() {
         <motion.blockquote key={i} initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }} transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }}>
           <p className="serif">{text}</p>
-          <footer>{author}</footer>
+          <footer>{author}<cite>{book}</cite></footer>
         </motion.blockquote>
       </AnimatePresence>
       <div className="qactions">
         <button className="icon" onClick={() => setI((i - 1 + QUOTES.length) % QUOTES.length)}><ChevronLeft size={16} /></button>
         <button className={`icon ${fav ? 'loved' : ''}`} onClick={() => setFavs(f => (fav ? f.filter(x => x !== i) : [...f, i]))}><Heart size={15} fill={fav ? 'currentColor' : 'none'} /></button>
-        <button className="icon" onClick={() => { navigator.clipboard.writeText(`"${text}" ${author}`); setCopied(true); notify('Quote copied', 'success'); setTimeout(() => setCopied(false), 1200) }}>
+        <button className="icon" onClick={() => { navigator.clipboard.writeText(`"${text}" ${author}, ${book}`); setCopied(true); notify('Quote copied', 'success'); setTimeout(() => setCopied(false), 1200) }}>
           {copied ? <Check size={15} /> : <Copy size={15} />}
         </button>
         {i !== base && <button className="link small" onClick={() => setI(base)}>Back to today</button>}
@@ -196,7 +196,7 @@ export function QuotePage() {
       {favs.length > 0 && (
         <div className="favs">
           <span className="label-sm">Saved</span>
-          {favs.map(f => <button key={f} onClick={() => setI(f)} className="serif">{QUOTES[f][0]}<span className="muted small">{QUOTES[f][1]}</span></button>)}
+          {favs.map(f => <button key={f} onClick={() => setI(f)} className="serif">{QUOTES[f][0]}<span className="muted small">{QUOTES[f][1]}, <i>{QUOTES[f][2]}</i></span></button>)}
         </div>
       )}
     </div>
