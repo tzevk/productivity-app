@@ -70,16 +70,16 @@ function Auth({ onAuth }) {
           <form onSubmit={submit} noValidate>
             {mode === 'signup' && (
               <div className="field"><label htmlFor="name">Your name</label>
-                <div className="input"><UserRound size={16} /><input id="name" autoComplete="name" value={f.name} onChange={set('name')} placeholder="How should we greet you?" /></div>
+                <div className="input"><UserRound size={18} /><input id="name" autoComplete="name" value={f.name} onChange={set('name')} placeholder="How should we greet you?" /></div>
               </div>
             )}
             <div className="field"><label htmlFor="email">{mode === 'login' ? 'Email or username' : 'Email'}</label>
-              <div className="input"><Mail size={16} /><input id="email" type={mode === 'login' ? 'text' : 'email'} autoComplete="username" required value={f.email} onChange={set('email')} placeholder={mode === 'login' ? 'you@example.com' : 'you@example.com'} /></div>
+              <div className="input">{mode === 'login' ? <UserRound size={18} /> : <Mail size={18} />}<input id="email" type={mode === 'login' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" spellCheck={false} required value={f.email} onChange={set('email')} placeholder={mode === 'login' ? 'Your email or username' : 'you@example.com'} /></div>
             </div>
             <div className="field"><label htmlFor="pw">Password</label>
-              <div className="input"><LockKeyhole size={16} />
-                <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={f.password} onChange={set('password')} />
-                <button type="button" className="icon xs" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(s => !s)}>{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+              <div className="input"><LockKeyhole size={18} />
+                <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={f.password} onChange={set('password')} placeholder={mode === 'login' ? 'Your password' : 'Choose a password'} />
+                <button type="button" className="reveal" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(s => !s)}>{show ? <EyeOff size={17} /> : <Eye size={17} />}</button>
               </div>
               {mode === 'signup' && <span className="hint">At least 8 characters.</span>}
             </div>
@@ -91,7 +91,7 @@ function Auth({ onAuth }) {
               )}
             </AnimatePresence>
             <button className="btn primary" style={{ width: '100%' }} disabled={busy}>
-              {busy ? <Loader2 size={16} className="spin" /> : <ArrowRight size={16} />}{mode === 'login' ? 'Open my notebook' : 'Create my notebook'}
+              {mode === 'login' ? 'Open my notebook' : 'Create my notebook'}{busy ? <Loader2 size={17} className="spin" /> : <ArrowRight size={17} />}
             </button>
           </form>
           <p className="switch">{mode === 'login' ? 'New to Orbit? ' : 'Already have a notebook? '}
