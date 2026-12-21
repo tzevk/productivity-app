@@ -14,7 +14,7 @@ export async function db() {
         d.collection('tasks').createIndex({ userId: 1, due: 1 }),
       ])
       return c
-    })
+    }).catch(e => { clientPromise = null; throw e })
   }
   return (await clientPromise).db(process.env.MONGODB_DB || 'orbit')
 }
