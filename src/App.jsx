@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield } from 'lucide-react'
+import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase } from 'lucide-react'
 import { api, today, addDays, iso } from './lib'
 import { useWorkspace } from './store'
+import { Notes, Habits, HabitStrip, useHabits, QuoteCard, Daily } from './spaces'
+import { Plans } from './plans'
 import { QuickAdd, TaskList, Board, Drawer, Palette, FocusTimer, Ring, PRIO_RANK } from './components'
 
 const COLORS = ['#5b5bd6', '#0f9d77', '#e5484d', '#f5a524', '#0090ff', '#8e4ec6', '#d6409f', '#12a594']
@@ -54,6 +56,7 @@ function Auth({ onAuth }) {
 
 function Workspace({ user, onLogout }) {
   const ws = useWorkspace(user)
+  const habits = useHabits()
   const { projects, tasks } = ws
   const [view, setView] = useState({ type: 'today' })
   const [layout, setLayout] = useState(() => localStorage.getItem('orbit:layout') || 'list')
@@ -109,6 +112,10 @@ function Workspace({ user, onLogout }) {
     { key: 'v-today', label: 'Today', hint: 'T', icon: <Sun size={14} />, run: () => setView({ type: 'today' }) },
     { key: 'v-up', label: 'Upcoming', hint: 'U', icon: <CalendarDays size={14} />, run: () => setView({ type: 'upcoming' }) },
     { key: 'v-all', label: 'All tasks', icon: <Inbox size={14} />, run: () => setView({ type: 'all' }) },
+    { key: 'v-notes', label: 'Notes', icon: <StickyNote size={14} />, run: () => setView({ type: 'notes' }) },
+    { key: 'v-hab', label: 'Habits', icon: <Repeat size={14} />, run: () => setView({ type: 'habits' }) },
+    { key: 'v-biz', label: 'Business plans', icon: <Briefcase size={14} />, run: () => setView({ type: 'business' }) },
+    { key: 'v-daily', label: 'Daily quote and affirmations', icon: <Quote size={14} />, run: () => setView({ type: 'daily' }) },
     { key: 'v-ins', label: 'Insights', icon: <BarChart3 size={14} />, run: () => setView({ type: 'insights' }) },
     { key: 'a-new', label: 'New task', hint: 'N', icon: <Plus size={14} />, run: () => setTimeout(() => addRef.current?.focus(), 50) },
     { key: 'a-proj', label: 'New project', icon: <FolderKanban size={14} />, run: newProject },
@@ -124,16 +131,23 @@ function Workspace({ user, onLogout }) {
   )
   const hour = new Date().getHours()
   const title = project ? project.name : { today: `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user.name.split(' ')[0]}`,
-    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin' }[view.type]
+    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin', notes: 'Notes', habits: 'Habits', business: 'Business plans', daily: '' }[view.type]
 
   return (
     <div className="app">
       <aside className="side">
         <div className="brand"><span className="dot" />Orbit</div>
         <button className="search-btn" onClick={() => setPalette(true)}><Search size={13} />Search<span className="kbd"><Command size={10} />K</span></button>
+        <div className="label">Plan</div>
         {nav('today', 'Today', Sun, counts.today)}
         {nav('upcoming', 'Upcoming', CalendarDays, counts.upcoming)}
         {nav('all', 'All tasks', Inbox, counts.all)}
+        <div className="label">Spaces</div>
+        {nav('notes', 'Notes', StickyNote)}
+        {nav('habits', 'Habits', Repeat)}
+        {nav('business', 'Business plans', Briefcase)}
+        {nav('daily', 'Daily', Quote)}
+        <div className="label">Review</div>
         {nav('insights', 'Insights', BarChart3)}
         {user.role === 'superadmin' && nav('admin', 'Admin', Shield)}
         <div className="label row between">Projects<button className="icon xs" onClick={newProject} title="New project"><Plus size={13} /></button></div>
@@ -165,8 +179,8 @@ function Workspace({ user, onLogout }) {
               <div className="row">
                 {project && <Ring value={pct(tasks.filter(t => t.projectId === project.id))} color={project.color} size={44} />}
                 <div>
-                  {view.type === 'today' && <p className="muted small">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
-                  {project ? <input className="h1" defaultValue={project.name} key={project.id} onBlur={e => e.target.value.trim() && ws.updateProject(project.id, { name: e.target.value.trim() })} /> : <h1>{title}</h1>}
+                  {view.type === 'today' && <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
+ {project ? <input className="h1" defaultValue={project.name} key={project.id} onBlur={e => e.target.value.trim() && ws.updateProject(project.id, { name: e.target.value.trim() })} /> : title && <h1>{title}</h1>}
                   {project && <input className="note" defaultValue={project.note} key={`n${project.id}`} placeholder="Add a description"
                     onBlur={e => ws.updateProject(project.id, { note: e.target.value })} />}
                 </div>
@@ -179,9 +193,13 @@ function Workspace({ user, onLogout }) {
               )}
             </header>
 
-            {view.type === 'admin' ? <Admin me={user} /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
+            {view.type === 'admin' ? <Admin me={user} /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
+              : view.type === 'business' ? <Plans /> : view.type === 'daily' ? <Daily /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
               <>
-                {view.type === 'today' && <TodayStrip tasks={tasks} />}
+                {view.type === 'today' && <>
+                  <div className="today-top"><QuoteCard onOpen={() => setView({ type: 'daily' })} /><TodayStrip tasks={tasks} /></div>
+                  <HabitStrip habits={habits} />
+                </>}
                 <QuickAdd projects={projects} inputRef={addRef} onAdd={ws.addTask}
                   defaultProjectId={project?.id || projects[0]?.id} defaultDue={view.type === 'today' ? t0 : undefined} />
                 <div className="toolbar">
@@ -204,7 +222,7 @@ function Workspace({ user, onLogout }) {
             )}
           </motion.div>
         </AnimatePresence>
-        <p className="hints muted small"><b>N</b> new task <b>/</b> filter <b>B</b> board <b>T</b> today <b>U</b> upcoming <b>Cmd K</b> jump</p>
+        {['today', 'upcoming', 'all', 'project'].includes(view.type) && <p className="hints muted small"><b>N</b> new task <b>/</b> filter <b>B</b> board <b>T</b> today <b>U</b> upcoming <b>Cmd K</b> jump</p>}
       </main>
 
       <AnimatePresence>
