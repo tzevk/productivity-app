@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase } from 'lucide-react'
+import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon } from 'lucide-react'
 import { api, today, addDays, iso } from './lib'
 import { useWorkspace } from './store'
 import { Notes, Habits, HabitStrip, useHabits, QuoteCard, Daily } from './spaces'
 import { Plans } from './plans'
+import { Journal } from './journal'
+import { ExportMenu } from './ExportMenu'
 import { QuickAdd, TaskList, Board, Drawer, Palette, FocusTimer, Ring, PRIO_RANK } from './components'
 
 const COLORS = ['#5b5bd6', '#0f9d77', '#e5484d', '#f5a524', '#0090ff', '#8e4ec6', '#d6409f', '#12a594']
@@ -115,6 +117,7 @@ function Workspace({ user, onLogout }) {
     { key: 'v-notes', label: 'Notes', icon: <StickyNote size={14} />, run: () => setView({ type: 'notes' }) },
     { key: 'v-hab', label: 'Habits', icon: <Repeat size={14} />, run: () => setView({ type: 'habits' }) },
     { key: 'v-biz', label: 'Business plans', icon: <Briefcase size={14} />, run: () => setView({ type: 'business' }) },
+    { key: 'v-journal', label: 'Journal', icon: <BookOpen size={14} />, run: () => setView({ type: 'journal' }) },
     { key: 'v-daily', label: 'Daily quote and affirmations', icon: <Quote size={14} />, run: () => setView({ type: 'daily' }) },
     { key: 'v-ins', label: 'Insights', icon: <BarChart3 size={14} />, run: () => setView({ type: 'insights' }) },
     { key: 'a-new', label: 'New task', hint: 'N', icon: <Plus size={14} />, run: () => setTimeout(() => addRef.current?.focus(), 50) },
@@ -131,7 +134,7 @@ function Workspace({ user, onLogout }) {
   )
   const hour = new Date().getHours()
   const title = project ? project.name : { today: `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user.name.split(' ')[0]}`,
-    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin', notes: 'Notes', habits: 'Habits', business: 'Business plans', daily: '' }[view.type]
+    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin', notes: 'Notes', habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: '' }[view.type]
 
   return (
     <div className="app">
@@ -146,6 +149,7 @@ function Workspace({ user, onLogout }) {
         {nav('notes', 'Notes', StickyNote)}
         {nav('habits', 'Habits', Repeat)}
         {nav('business', 'Business plans', Briefcase)}
+        {nav('journal', 'Journal', BookOpen)}
         {nav('daily', 'Daily', Quote)}
         <div className="label">Review</div>
         {nav('insights', 'Insights', BarChart3)}
@@ -166,6 +170,7 @@ function Workspace({ user, onLogout }) {
         <FocusTimer />
         <div className="me row between">
           <span className="ellipsis small">{user.email}</span>
+          <ThemeToggle />
           <button className="icon xs" onClick={logout} title="Log out"><LogOut size={13} /></button>
         </div>
       </aside>
@@ -185,16 +190,19 @@ function Workspace({ user, onLogout }) {
                     onBlur={e => ws.updateProject(project.id, { note: e.target.value })} />}
                 </div>
               </div>
+              <div className="row gap8 head-tools">
               {project && (
                 <div className="row gap4">
                   {COLORS.map(c => <button key={c} className={`cdot ${project.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => ws.updateProject(project.id, { color: c })} />)}
                   <button className="icon danger" title="Delete project" onClick={() => confirm(`Delete "${project.name}" and all its tasks?`) && (ws.deleteProject(project.id), setView({ type: 'today' }))}><Trash2 size={15} /></button>
                 </div>
               )}
+              <ExportMenu view={view} tasks={tasks} projects={projects} byId={byId} />
+              </div>
             </header>
 
             {view.type === 'admin' ? <Admin me={user} /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
-              : view.type === 'business' ? <Plans /> : view.type === 'daily' ? <Daily /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
+              : view.type === 'business' ? <Plans /> : view.type === 'daily' ? <Daily /> : view.type === 'journal' ? <Journal /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
               <>
                 {view.type === 'today' && <>
                   <div className="today-top"><QuoteCard onOpen={() => setView({ type: 'daily' })} /><TodayStrip tasks={tasks} /></div>
@@ -372,4 +380,20 @@ function Admin({ me }) {
       </div>
     </>
   )
+}
+
+function ThemeToggle() {
+  const [mode, setMode] = useState(() => localStorage.getItem('orbit:theme') || 'system')
+  useEffect(() => {
+    const apply = () => {
+      const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    }
+    apply(); localStorage.setItem('orbit:theme', mode)
+    const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [mode])
+  const next = { system: 'light', light: 'dark', dark: 'system' }[mode]
+  const Icon = { system: SunMoon, light: Sun, dark: Moon }[mode]
+  return <button className="icon xs" title={`Theme: ${mode} (click for ${next})`} onClick={() => setMode(next)}><Icon size={13} /></button>
 }
