@@ -49,7 +49,9 @@ export const handler = (fn, { auth = true } = {}) => async (req, res) => {
     let uid = null
     if (auth) {
       uid = await userId(req)
-      if (!uid) return res.status(401).json({ error: 'Not signed in' })
+      const u = uid && await (await db()).collection('users').findOne({ _id: uid }, { projection: { role: 1, disabled: 1 } })
+      if (!u || u.disabled) return res.status(401).json({ error: 'Not signed in' })
+      req.role = u.role || 'user'
     }
     await fn(req, res, uid)
   } catch (e) {

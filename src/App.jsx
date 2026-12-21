@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X } from 'lucide-react'
+import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield } from 'lucide-react'
 import { api, today, addDays, iso } from './lib'
 import { useWorkspace } from './store'
 import { QuickAdd, TaskList, Board, Drawer, Palette, FocusTimer, Ring, PRIO_RANK } from './components'
@@ -124,7 +124,7 @@ function Workspace({ user, onLogout }) {
   )
   const hour = new Date().getHours()
   const title = project ? project.name : { today: `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user.name.split(' ')[0]}`,
-    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights' }[view.type]
+    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin' }[view.type]
 
   return (
     <div className="app">
@@ -135,6 +135,7 @@ function Workspace({ user, onLogout }) {
         {nav('upcoming', 'Upcoming', CalendarDays, counts.upcoming)}
         {nav('all', 'All tasks', Inbox, counts.all)}
         {nav('insights', 'Insights', BarChart3)}
+        {user.role === 'superadmin' && nav('admin', 'Admin', Shield)}
         <div className="label row between">Projects<button className="icon xs" onClick={newProject} title="New project"><Plus size={13} /></button></div>
         <div className="projects">
           {projects.map(p => {
@@ -178,7 +179,7 @@ function Workspace({ user, onLogout }) {
               )}
             </header>
 
-            {view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
+            {view.type === 'admin' ? <Admin me={user} /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
               <>
                 {view.type === 'today' && <TodayStrip tasks={tasks} />}
                 <QuickAdd projects={projects} inputRef={addRef} onAdd={ws.addTask}
@@ -306,4 +307,51 @@ function Empty({ view }) {
   const msg = { today: 'Nothing due today. Plan something, or enjoy the space.', upcoming: 'Nothing scheduled ahead. Add a date with words like "fri" or "next week".',
     all: 'No open tasks anywhere.', project: 'No tasks here yet. Press N to add one.' }[view]
   return <motion.p className="muted empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{msg}</motion.p>
+}
+
+function Admin({ me }) {
+  const [data, setData] = useState(null), [q, setQ] = useState(''), [err, setErr] = useState('')
+  const load = () => api('admin').then(setData).catch(e => setErr(e.message))
+  useEffect(() => { load() }, [])
+  const act = async (u, method, body, ask) => {
+    if (ask && !confirm(ask)) return
+    try { await api(`admin?id=${u.id}`, { method, body }); load() } catch (e) { setErr(e.message) }
+  }
+  if (err) return <p className="err">{err}</p>
+  if (!data) return <Skeleton />
+  const { stats } = data
+  const when = d => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' }) : 'Never')
+  const rows = data.users.filter(u => `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase()))
+  return (
+    <>
+      <div className="strip">
+        <div className="stat"><b>{stats.users}</b><span>Accounts</span></div>
+        <div className="stat good"><b>{stats.activeWeek}</b><span>Active this week</span></div>
+        <div className="stat"><b>{stats.newWeek}</b><span>New this week</span></div>
+        <div className="stat"><b>{stats.doneWeek}</b><span>Tasks done this week</span></div>
+      </div>
+      <div className="toolbar">
+        <h2 style={{ margin: 0 }}>Accounts</h2>
+        <label className="search"><Search size={13} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a person" /></label>
+      </div>
+      <div className="table">
+        <div className="tr th"><span>Person</span><span>Role</span><span>Projects</span><span>Open / total</span><span>Joined</span><span>Last login</span><span /></div>
+        {rows.map((u, i) => (
+          <motion.div key={u.id} className={`tr ${u.disabled ? 'off' : ''}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
+            <span className="ellipsis"><b>{u.name}</b><br /><span className="muted small">{u.email}</span></span>
+            <span><span className={`badge ${u.role}`}>{u.role === 'superadmin' ? 'Superadmin' : 'User'}</span>{u.disabled && <span className="badge off">Disabled</span>}</span>
+            <span>{u.projects}</span><span>{u.open} / {u.tasks}</span>
+            <span className="muted small">{when(u.createdAt)}</span><span className="muted small">{when(u.lastLoginAt)}</span>
+            <span className="row gap4 end">
+              {u.id === me.id ? <span className="muted small">You</span> : <>
+                <button className="link small" onClick={() => act(u, 'PATCH', { role: u.role === 'superadmin' ? 'user' : 'superadmin' }, `Change role for ${u.email}?`)}>{u.role === 'superadmin' ? 'Demote' : 'Make admin'}</button>
+                <button className="link small" onClick={() => act(u, 'PATCH', { disabled: !u.disabled })}>{u.disabled ? 'Enable' : 'Disable'}</button>
+                <button className="icon xs danger" title="Delete account" onClick={() => act(u, 'DELETE', null, `Delete ${u.email} and all their data? This cannot be undone.`)}><Trash2 size={12} /></button>
+              </>}
+            </span>
+          </motion.div>
+        ))}
+      </div>
+    </>
+  )
 }

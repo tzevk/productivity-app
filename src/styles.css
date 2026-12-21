@@ -162,3 +162,13 @@ p { margin: 0; }
   .main { padding: 24px 16px 40px; } .strip { grid-template-columns: repeat(2, 1fr); }
   .board { grid-template-columns: 1fr; } .tag, .proj, .hints { display: none; }
 }
+
+/* Admin */
+.table { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.tr { display: grid; grid-template-columns: 2.2fr 1.2fr 0.7fr 0.9fr 0.9fr 0.9fr 1.6fr; gap: 10px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.tr:last-child { border-bottom: 0; } .tr.off { opacity: 0.55; }
+.th { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; background: var(--hover); }
+.end { justify-content: flex-end; gap: 10px; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--hover); color: var(--muted); margin-right: 4px; }
+.badge.superadmin { background: rgba(91,91,214,0.12); color: var(--accent); } .badge.off { color: var(--bad); }
+@media (max-width: 760px) { .tr { grid-template-columns: 1fr auto; } .tr > span:nth-child(n+3):not(:last-child) { display: none; } .th { display: none; } }
