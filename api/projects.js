@@ -1,4 +1,5 @@
 import { db, handler, oid, clean, out } from './_lib/core.js'
+import { connectedIds } from './connections.js'
 
 const FIELDS = ['name', 'note', 'color', 'order', 'archived']
 
@@ -7,8 +8,16 @@ export default handler(async (req, res, uid) => {
   const id = req.query.id && oid(req.query.id)
 
   if (req.method === 'GET') {
-    const list = await col.find({ userId: uid }).sort({ order: 1, createdAt: 1 }).toArray()
-    return res.json(list.map(out))
+    const [mine, shared] = await Promise.all([
+      col.find({ userId: uid }).sort({ order: 1, createdAt: 1 }).toArray(),
+      col.find({ sharedWith: uid }).sort({ name: 1 }).toArray(),
+    ])
+    const owners = await (await db()).collection('users').find({ _id: { $in: shared.map(p => p.userId) } }, { projection: { name: 1 } }).toArray()
+    const ownerName = Object.fromEntries(owners.map(u => [String(u._id), u.name]))
+    return res.json([
+      ...mine.map(p => ({ ...out(p), sharedWith: (p.sharedWith || []).map(String) })),
+      ...shared.map(p => ({ ...out(p), sharedWith: undefined, shared: true, ownerName: ownerName[String(p.userId)] || 'Someone' })),
+    ])
   }
   if (req.method === 'POST') {
     const data = clean(req.body, FIELDS)
@@ -19,8 +28,13 @@ export default handler(async (req, res, uid) => {
   }
   if (!id) return res.status(400).json({ error: 'id required' })
   if (req.method === 'PATCH') {
-    const r = await col.findOneAndUpdate({ _id: id, userId: uid }, { $set: clean(req.body, FIELDS) }, { returnDocument: 'after' })
-    return r ? res.json(out(r)) : res.status(404).end()
+    const set = clean(req.body, FIELDS)
+    if (Array.isArray(req.body?.sharedWith)) {
+      const allowed = await connectedIds(await db(), uid)
+      set.sharedWith = [...new Set(req.body.sharedWith.map(String))].filter(x => allowed.includes(x)).map(oid)
+    }
+    const r = await col.findOneAndUpdate({ _id: id, userId: uid }, { $set: set }, { returnDocument: 'after' })
+    return r ? res.json({ ...out(r), sharedWith: (r.sharedWith || []).map(String) }) : res.status(404).end()
   }
   if (req.method === 'DELETE') {
     await col.deleteOne({ _id: id, userId: uid })

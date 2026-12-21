@@ -23,8 +23,12 @@ export default handler(async (req, res, uid) => {
   const id = req.query.id && oid(req.query.id)
 
   if (req.method === 'GET') {
-    const list = await col.find({ userId: uid }).sort({ order: 1 }).toArray()
-    return res.json(list.map(out))
+    const sharedIds = (await d.collection('projects').find({ sharedWith: uid }, { projection: { _id: 1 } }).toArray()).map(p => p._id)
+    const [mine, shared] = await Promise.all([
+      col.find({ userId: uid }).sort({ order: 1 }).toArray(),
+      sharedIds.length ? col.find({ projectId: { $in: sharedIds } }).sort({ order: 1 }).toArray() : [],
+    ])
+    return res.json([...mine.map(out), ...shared.map(t => ({ ...out(t), readOnly: true }))])
   }
   if (req.method === 'POST') {
     // Bulk import: { projects: [{ name, color, note, tasks: [...] }] }

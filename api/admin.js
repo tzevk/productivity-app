@@ -16,7 +16,7 @@ export default handler(async (req, res, uid) => {
     const pc = Object.fromEntries(pCounts.map(x => [String(x._id), x.n]))
     const tc = Object.fromEntries(tCounts.map(x => [String(x._id), x]))
     const rows = list.map(u => ({
-      id: String(u._id), name: u.name, email: u.email, role: u.role || 'user', disabled: !!u.disabled,
+      id: String(u._id), name: u.name, email: u.email, username: u.username || null, role: u.role || 'user', disabled: !!u.disabled,
       createdAt: u.createdAt, lastLoginAt: u.lastLoginAt || null,
       projects: pc[String(u._id)] || 0, tasks: tc[String(u._id)]?.n || 0, open: tc[String(u._id)]?.open || 0,
     }))

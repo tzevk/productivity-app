@@ -1,3 +1,4 @@
+import { usePomodoro, pomo, MODES, fmt } from './pomodoro'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Check, CircleDot, Circle, Trash2, X, Calendar, Plus, Search, CornerDownLeft, Play, Pause, RotateCcw, Timer, Flag, Hash } from 'lucide-react'
@@ -39,7 +40,7 @@ export function QuickAdd({ projects, defaultProjectId, defaultDue, onAdd, inputR
     <form className="add" onSubmit={submit}>
       <Plus size={16} className="muted" />
       <input ref={inputRef} value={text} onChange={e => setText(e.target.value)}
-        placeholder={projects.length ? 'Add a task   try: Send invoice fri !high #billing @project' : 'Create a project first'} disabled={!projects.length} />
+        placeholder={projects.length ? 'Add a task. Try: Send invoice friday !high #billing' : 'Create a project to start adding tasks'} aria-label="Add a task" disabled={!projects.length} />
       <AnimatePresence>
         {text && (
           <motion.div className="chips" initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
@@ -162,7 +163,7 @@ export function Drawer({ task, projects, onUpdate, onDelete, onClose }) {
             <input type="date" value={task.due || ''} onChange={e => set({ due: e.target.value || null })} />
           </label>
           <label>Tags
-            <input defaultValue={(task.tags || []).join(', ')} key={`g${task.id}`} placeholder="design, client"
+            <input defaultValue={(task.tags || []).join(', ')} key={`g${task.id}`} placeholder="Separate with commas"
               onBlur={e => set({ tags: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} />
           </label>
         </div>
@@ -189,7 +190,7 @@ export function Drawer({ task, projects, onUpdate, onDelete, onClose }) {
           </form>
         </div>
         <h4>Notes</h4>
-        <textarea className="notes" key={`n${task.id}`} defaultValue={task.notes} placeholder="Links, context, decisions..."
+        <textarea className="notes" key={`n${task.id}`} defaultValue={task.notes} placeholder="Links, context and decisions"
           onBlur={e => e.target.value !== task.notes && set({ notes: e.target.value })} />
         <div className="dfoot">
           <span className="muted small">{task.createdAt && `Created ${new Date(task.createdAt).toLocaleDateString()}`}</span>
@@ -219,7 +220,7 @@ export function Palette({ open, onClose, items }) {
           <motion.div className="palette" initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }} transition={{ duration: 0.15 }}>
             <div className="row pinput"><Search size={15} className="muted" />
-              <input ref={ref} value={q} onChange={e => { setQ(e.target.value); setI(0) }} onKeyDown={key} placeholder="Jump to a view, project or task" />
+              <input ref={ref} value={q} onChange={e => { setQ(e.target.value); setI(0) }} onKeyDown={key} placeholder="Jump to a page, project or task" aria-label="Search" />
             </div>
             {list.map((x, j) => (
               <button key={x.key} className={`pitem ${j === i ? 'on' : ''}`} onMouseEnter={() => setI(j)} onClick={() => { x.run(); onClose() }}>
@@ -235,37 +236,21 @@ export function Palette({ open, onClose, items }) {
   )
 }
 
-export function FocusTimer() {
-  const [mode, setMode] = useState(25), [left, setLeft] = useState(25 * 60), [run, setRun] = useState(false)
-  useEffect(() => {
-    if (!run) return
-    const t = setInterval(() => setLeft(v => {
-      if (v <= 1) {
-        setRun(false)
-        try { new Notification(mode === 25 ? 'Focus session done. Take a break.' : 'Break over.') } catch {}
-        return 0
-      }
-      return v - 1
-    }), 1000)
-    return () => clearInterval(t)
-  }, [run, mode])
-  useEffect(() => { document.title = run ? `${fmt(left)} Focus` : 'Orbit' }, [run, left])
-  const pick = m => { setMode(m); setLeft(m * 60); setRun(false) }
-  const start = () => { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); setRun(r => !r) }
+export function FocusTimer({ onOpen }) {
+  const p = usePomodoro()
   return (
     <div className="focus">
-      <div className="row between"><span className="label-sm"><Timer size={12} />Focus</span>
-        <div className="mini-seg">{[25, 5].map(m => <button key={m} className={mode === m ? 'on' : ''} onClick={() => pick(m)}>{m}m</button>)}</div>
+      <div className="row between"><button className="label-sm link" onClick={onOpen}><Timer size={12} />{MODES[p.mode].label}</button>
+        <div className="mini-seg">{['focus', 'short'].map(m => <button key={m} className={p.mode === m ? 'on' : ''} onClick={() => pomo.pick(m)}>{MODES[m].min}m</button>)}</div>
       </div>
       <div className="row between">
-        <span className="clock">{fmt(left)}</span>
+        <span className="clock">{fmt(p.left)}</span>
         <div className="row gap4">
-          <button className="icon" onClick={start}>{run ? <Pause size={14} /> : <Play size={14} />}</button>
-          <button className="icon" onClick={() => pick(mode)}><RotateCcw size={13} /></button>
+          <button className="icon" aria-label={p.endAt ? 'Pause' : 'Start'} onClick={pomo.toggle}>{p.endAt ? <Pause size={14} /> : <Play size={14} />}</button>
+          <button className="icon" aria-label="Reset" onClick={pomo.reset}><RotateCcw size={13} /></button>
         </div>
       </div>
-      <div className="bar"><motion.div animate={{ width: `${100 - (left / (mode * 60)) * 100}%` }} /></div>
+      <div className="bar"><motion.div animate={{ width: `${100 - (p.left / (MODES[p.mode].min * 60)) * 100}%` }} /></div>
     </div>
   )
 }
-const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`

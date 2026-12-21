@@ -9,6 +9,7 @@ export async function db() {
       const d = c.db(process.env.MONGODB_DB || 'orbit')
       await Promise.all([
         d.collection('users').createIndex({ email: 1 }, { unique: true }),
+        d.collection('users').createIndex({ username: 1 }, { unique: true, sparse: true }),
         d.collection('projects').createIndex({ userId: 1, order: 1 }),
         d.collection('tasks').createIndex({ userId: 1, projectId: 1 }),
         d.collection('tasks').createIndex({ userId: 1, due: 1 }),

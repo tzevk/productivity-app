@@ -2,12 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Orbit</title>
-    <script>(function(){var m=localStorage.getItem("orbit:theme")||"system";document.documentElement.dataset.theme=(m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light"})()</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Orbit | A calm notebook for your work and life</title>
+    <meta name="description" content="Orbit is a calm, notebook style workspace for your projects, tasks, business plans, habits, notes and daily journal. Plan your day, think clearly and keep everything in one warm place." />
+    <meta name="theme-color" content="#0a1f44" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Orbit | A calm notebook for your work and life" />
+    <meta property="og:description" content="Projects, tasks, business plans, habits, notes and a daily journal, kept together like a well loved notebook." />
+    <meta property="og:image" content="/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>(function(){try{var m=localStorage.getItem("orbit:theme")||"system",p=localStorage.getItem("orbit:palette");if(["deepsea","rosewood","meadow","indigo"].indexOf(p)<0)p="deepsea",d=document.documentElement;d.dataset.palette=p;d.dataset.theme=(m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light"}catch(e){}})()</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&display=swap" rel="stylesheet" />
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+  <body>
+    <noscript>Orbit needs JavaScript to run. Please enable it in your browser.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

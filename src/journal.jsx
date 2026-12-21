@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, today, addDays } from './lib'
+import { notify } from './toast'
 
 export const MOODS = [
-  { id: 'heavy', label: 'Heavy', color: '#8e7cc3' },
-  { id: 'low', label: 'Low', color: '#7ea0c4' },
-  { id: 'steady', label: 'Steady', color: '#a9b48f' },
-  { id: 'good', label: 'Good', color: '#d9a55b' },
-  { id: 'bright', label: 'Bright', color: '#d9775b' },
+  { id: 'heavy', label: 'Heavy', color: '#6b5b9e' },
+  { id: 'low', label: 'Low', color: '#3d72a6' },
+  { id: 'steady', label: 'Steady', color: '#3a8a6e' },
+  { id: 'good', label: 'Good', color: '#d19a24' },
+  { id: 'bright', label: 'Bright', color: '#d0566e' },
 ]
 const PROMPTS = [
   'What would make today feel well spent?',
@@ -33,7 +34,8 @@ export function Journal() {
   if (!entries) return <div className="skel tall" />
   const entry = entries.find(e => e.date === date)
 
-  const save = async patch => {
+  const save = async patch => { try { await persist(patch) } catch (e) { notify('Your entry was not saved', 'error', e.message) } }
+  const persist = async patch => {
     if (entry) {
       setEntries(es => es.map(e => (e.id === entry.id ? { ...e, ...patch } : e)))
       await api(`journal?id=${entry.id}`, { method: 'PATCH', body: patch })
@@ -76,7 +78,7 @@ export function Journal() {
               ))}
             </div>
             <p className="jlabel prompt-line">{promptFor(date)}</p>
-            <textarea className="ruled" key={`e-${date}`} defaultValue={entry?.entry || ''} placeholder="Write as much or as little as you like..."
+            <textarea className="ruled" key={`e-${date}`} defaultValue={entry?.entry || ''} placeholder="Write as much or as little as you like"
               onBlur={e => e.target.value !== (entry?.entry || '') && save({ entry: e.target.value })} />
           </motion.div>
         </AnimatePresence>

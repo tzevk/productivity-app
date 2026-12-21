@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Pin, Trash2, Search, Check, ChevronLeft, ChevronRight, Heart, Copy, Flame } from 'lucide-react'
+import { Plus, Pin, Trash2, Search, Check, ChevronLeft, ChevronRight, Heart, Copy, Flame, NotebookPen, Sprout, Quote } from 'lucide-react'
+import { notify, ask } from './toast'
+import { EmptyState } from './App'
 import { api, today, addDays } from './lib'
 import { QUOTES, quoteIndex, AFFIRMATIONS, affirmationIndex } from './quotes'
 
@@ -17,7 +19,7 @@ function useCollection(name) {
 }
 
 /* ---------- Notes ---------- */
-const NOTE_TINTS = ['none', 'lilac', 'mint', 'sand', 'rose', 'sky']
+const NOTE_TINTS = ['none', 'sage', 'wheat', 'clay', 'ink', 'plum']
 
 export function Notes() {
   const { items, add, update, remove } = useCollection('notes')
@@ -31,9 +33,11 @@ export function Notes() {
     <div className="notes-wrap">
       <div className="toolbar">
         <button className="btn primary sm" onClick={create}><Plus size={13} />New note</button>
-        <label className="search"><Search size={13} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search notes" /></label>
+        <label className="search"><Search size={13} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search notes" aria-label="Search notes" /></label>
       </div>
-      {!list.length && <p className="muted empty">Capture meeting notes, ideas and decisions here.</p>}
+      {!items.length && <EmptyState icon={NotebookPen} title="Your notes live here" text="Meeting notes, ideas, decisions, drafts. Everything you want to keep, in one quiet place."
+        action={<button className="btn primary" onClick={create}><Plus size={15} />Write your first note</button>} />}
+      {items.length > 0 && !list.length && <p className="empty">No notes match "{q}".</p>}
       <div className="masonry">
         <AnimatePresence>
           {list.map((n, i) => (
@@ -59,13 +63,13 @@ export function Notes() {
                 </div>
                 <div className="row gap4">
                   <button className={`icon ${current.pinned ? 'active' : ''}`} title="Pin" onClick={() => update(current.id, { pinned: !current.pinned })}><Pin size={14} /></button>
-                  <button className="icon danger" title="Delete" onClick={() => { remove(current.id); setOpenId(null) }}><Trash2 size={14} /></button>
-                  <button className="btn sm" onClick={() => setOpenId(null)}>Done</button>
+                  <button className="icon danger" title="Delete" onClick={async () => { if (!(await ask('Delete this note?'))) return; remove(current.id).then(() => notify('Note deleted', 'success')).catch(e => notify('Could not delete the note', 'error', e.message)); setOpenId(null) }}><Trash2 size={14} /></button>
+                  <button className="btn sm" onClick={() => { setOpenId(null); notify('Note saved', 'success') }}>Done</button>
                 </div>
               </div>
               <input className="etitle" key={`t${current.id}`} defaultValue={current.title} placeholder="Title" autoFocus={!current.title}
                 onBlur={e => e.target.value !== current.title && update(current.id, { title: e.target.value })} />
-              <textarea className="ebody" key={`b${current.id}`} defaultValue={current.body} placeholder="Start writing..."
+              <textarea className="ebody" key={`b${current.id}`} defaultValue={current.body} placeholder="Begin writing"
                 onBlur={e => e.target.value !== current.body && update(current.id, { body: e.target.value })} />
             </motion.div>
           </>
@@ -76,7 +80,7 @@ export function Notes() {
 }
 
 /* ---------- Habits ---------- */
-const HABIT_COLORS = ['#0f9d77', '#5b5bd6', '#f5a524', '#e5484d', '#0090ff', '#d6409f']
+const HABIT_COLORS = ['#163d7a', '#9a3149', '#c9a24a', '#4a6fb5', '#3a7a48', '#6b4f9e', '#2c5aa0', '#7a5b3a']
 const streakOf = log => {
   const s = new Set(log); let n = 0, d = s.has(today()) ? 0 : 1
   while (s.has(addDays(-d))) { n++; d++ }
@@ -114,10 +118,11 @@ export function Habits({ habits }) {
   return (
     <>
       <form className="add" onSubmit={async e => { e.preventDefault(); if (!name.trim()) return
-        await add({ name: name.trim(), color: HABIT_COLORS[items.length % HABIT_COLORS.length], log: [] }); setName('') }}>
-        <Plus size={16} className="muted" /><input value={name} onChange={e => setName(e.target.value)} placeholder="New habit, e.g. Read 20 pages, Gym, No phone before 9" />
+        try { await add({ name: name.trim(), color: HABIT_COLORS[items.length % HABIT_COLORS.length], log: [] }); setName(''); notify('Habit added', 'success', 'Check it off each day from Today.') }
+        catch (err) { notify('Could not add the habit', 'error', err.message) } }}>
+        <Plus size={16} className="muted" /><input value={name} onChange={e => setName(e.target.value)} placeholder="Name a habit you want to keep" aria-label="New habit" />
       </form>
-      {!items.length && <p className="muted empty">Habits you build daily show up here and on your Today page.</p>}
+      {!items.length && <EmptyState icon={Sprout} title="Grow a small habit" text="Name something you want to do most days. Each tick fills a square, and the streaks take care of themselves." />}
       <div className="habits">
         {items.map((h, i) => {
           const last28 = days.filter(d => h.log.includes(d)).length
@@ -128,7 +133,7 @@ export function Habits({ habits }) {
                   <h3><span className="swatch" style={{ background: h.color }} />{h.name}</h3>
                   <p className="muted small">{streakOf(h.log)} day streak, {Math.round((last28 / 28) * 100)}% of the last 4 weeks</p>
                 </div>
-                <button className="icon fade-in danger" onClick={() => confirm(`Delete "${h.name}"?`) && remove(h.id)}><Trash2 size={14} /></button>
+                <button className="icon fade-in danger" onClick={async () => (await ask(`Delete "${h.name}"?`, { detail: 'Its streak history goes with it.' })) && remove(h.id).then(() => notify('Habit removed', 'success'))}><Trash2 size={14} /></button>
               </div>
               <div className="heat">
                 {days.map(d => (
@@ -168,10 +173,9 @@ export function QuotePage() {
   }, [])
   const [text, author] = QUOTES[i]
   const fav = favs.includes(i)
-  const hue = (i * 47) % 360
   return (
-    <div className="quote-page" style={{ '--h1': hue, '--h2': (hue + 60) % 360 }}>
-      <div className="orb a" /><div className="orb b" />
+    <div className="quote-page">
+      <Quote size={28} className="qmark" />
       <p className="qdate">{i === base ? new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : `Quote ${i + 1} of ${QUOTES.length}`}</p>
       <AnimatePresence mode="wait">
         <motion.blockquote key={i} initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
@@ -183,7 +187,7 @@ export function QuotePage() {
       <div className="qactions">
         <button className="icon" onClick={() => setI((i - 1 + QUOTES.length) % QUOTES.length)}><ChevronLeft size={16} /></button>
         <button className={`icon ${fav ? 'loved' : ''}`} onClick={() => setFavs(f => (fav ? f.filter(x => x !== i) : [...f, i]))}><Heart size={15} fill={fav ? 'currentColor' : 'none'} /></button>
-        <button className="icon" onClick={() => { navigator.clipboard.writeText(`"${text}" ${author}`); setCopied(true); setTimeout(() => setCopied(false), 1200) }}>
+        <button className="icon" onClick={() => { navigator.clipboard.writeText(`"${text}" ${author}`); setCopied(true); notify('Quote copied', 'success'); setTimeout(() => setCopied(false), 1200) }}>
           {copied ? <Check size={15} /> : <Copy size={15} />}
         </button>
         {i !== base && <button className="link small" onClick={() => setI(base)}>Back to today</button>}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Trash2, ArrowLeft, Compass, Users, Lightbulb, Coins, Megaphone, Target, ShieldAlert, Sparkles, Flag, LineChart, Wallet, Rocket, HeartHandshake, NotebookPen, Printer } from 'lucide-react'
 import { api } from './lib'
+import { notify, ask, askText } from './toast'
 import { Ring } from './components'
 
 // The plan is read top to bottom like a story: why, who, what, how it earns, how it grows, what could go wrong.
@@ -37,7 +38,7 @@ const CHAPTERS = [
 ]
 const ALL = CHAPTERS.flatMap(c => c.items)
 const STAGES = [['idea', 'Idea'], ['building', 'Building'], ['launched', 'Launched'], ['growing', 'Growing']]
-const COLORS = ['#5b5bd6', '#0f9d77', '#e5484d', '#f5a524', '#0090ff', '#8e4ec6']
+const COLORS = ['#163d7a', '#9a3149', '#c9a24a', '#4a6fb5', '#3a7a48', '#6b4f9e', '#2c5aa0', '#7a5b3a']
 const filled = p => ALL.filter(i => p.sections?.[i.key]?.trim()).length
 const pctOf = p => Math.round((filled(p) / ALL.length) * 100)
 
@@ -46,17 +47,17 @@ export function Plans() {
   useEffect(() => { api('plans').then(setPlans).catch(() => setPlans([])) }, [])
   const update = (id, patch) => {
     setPlans(ps => ps.map(p => (p.id === id ? { ...p, ...patch } : p)))
-    return api(`plans?id=${id}`, { method: 'PATCH', body: patch })
+    return api(`plans?id=${id}`, { method: 'PATCH', body: patch }).catch(e => notify('Your plan was not saved', 'error', e.message))
   }
   const create = async () => {
-    const name = prompt('Name of the business or idea'); if (!name?.trim()) return
+    const name = await askText('Name the business or idea', { placeholder: 'For example, Quarry app', yes: 'Start plan' }); if (!name) return
     const p = await api('plans', { method: 'POST', body: { name: name.trim(), color: COLORS[(plans?.length || 0) % COLORS.length], stage: 'idea', sections: {} } })
-    setPlans(ps => [p, ...ps]); setOpenId(p.id)
+    setPlans(ps => [p, ...ps]); setOpenId(p.id); notify('Plan started', 'success', 'Write a little in each chapter. It saves as you go.')
   }
   const remove = async p => {
-    if (!confirm(`Delete the plan "${p.name}"? This cannot be undone.`)) return
+    if (!(await ask(`Delete the plan "${p.name}"?`, { detail: 'This cannot be undone.' }))) return
     setPlans(ps => ps.filter(x => x.id !== p.id)); setOpenId(null)
-    await api(`plans?id=${p.id}`, { method: 'DELETE' })
+    try { await api(`plans?id=${p.id}`, { method: 'DELETE' }); notify('Plan deleted', 'success', p.name) } catch (e) { notify('Could not delete the plan', 'error', e.message) }
   }
   if (!plans) return <div className="skel tall" />
   const plan = plans.find(p => p.id === openId)
@@ -72,7 +73,7 @@ export function Plans() {
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
                 <div className="row between"><Ring value={pctOf(p)} color={p.color} /><span className="badge">{STAGES.find(s => s[0] === p.stage)?.[1]}</span></div>
                 <h3>{p.name}</h3>
-                <p className="muted small">{p.tagline || 'No one line pitch yet'}</p>
+                {p.tagline && <p className="muted small">{p.tagline}</p>}
                 <p className="muted small">{filled(p)} of {ALL.length} sections written</p>
               </motion.button>
             ))}
@@ -130,7 +131,7 @@ function PlanDoc({ plan, update, onBack, onDelete }) {
                 <div key={it.key} className={`block ${has ? 'has' : ''}`} style={{ '--c': plan.color }}>
                   <div className="row gap8 bhead"><it.icon size={14} /><b>{it.label}</b></div>
                   <p className="prompt">{it.prompt}</p>
-                  <textarea defaultValue={plan.sections?.[it.key] || ''} placeholder="Write freely. Short sentences are fine."
+                  <textarea defaultValue={plan.sections?.[it.key] || ''} placeholder="Write freely, in your own words"
                     onBlur={e => save(it.key, e.target.value)}
                     onInput={e => { e.target.style.height = 'auto'; e.target.style.height = `${e.target.scrollHeight}px` }} />
                 </div>

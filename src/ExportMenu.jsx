@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Download, FileText, Sheet, FileType, FileCode2, Braces, Printer, Loader2 } from 'lucide-react'
 import { api, today, iso, addDays } from './lib'
+import { notify } from './toast'
 import { FORMATS, exportDoc } from './export'
 import { QUOTES, quoteIndex, AFFIRMATIONS, affirmationIndex } from './quotes'
 
@@ -81,7 +82,8 @@ export function ExportMenu(ctx) {
   }, [])
   const run = async f => {
     setBusy(f)
-    try { await exportDoc(await build(ctx), f) } catch (e) { alert(`Export failed: ${e.message}`) }
+    try { await exportDoc(await build(ctx), f); notify(f === 'pdf' ? 'Print dialog opened' : 'Export ready', 'success', f === 'pdf' ? 'Choose Save as PDF.' : 'Check your downloads folder.') }
+    catch (e) { notify('Export failed', 'error', e.message) }
     setBusy(null); setOpen(false)
   }
   return (

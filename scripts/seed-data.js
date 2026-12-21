@@ -5,7 +5,7 @@ const t = (title, status = 'todo', priority = 'medium', tag = '') => ({
 export const seed = () => ({
   projects: [
     {
-      id: 'lms', name: 'SIT Learning Portal', note: 'LMS, elearn.suvidya.ac.in', color: '#5b5bd6',
+      id: 'lms', name: 'SIT Learning Portal', note: 'LMS, elearn.suvidya.ac.in', color: '#163d7a',
       tasks: [
         t('Fees exclusive of GST', 'done', 'medium', 'Billing'),
         t('30 day validity, 90 day SIT extension, 10 day video window', 'done', 'medium', 'Rules'),
@@ -41,13 +41,13 @@ export const seed = () => ({
       ],
     },
     {
-      id: 'sitm', name: 'SIT Manager', note: 'Internal management system', color: '#0f9d77',
+      id: 'sitm', name: 'SIT Manager', note: 'Internal management system', color: '#3a7a48',
       tasks: [
         t('Merge feature/elearn-signups branch', 'todo', 'high', 'Leads'),
         t('Add Not enrolled leads view', 'todo', 'high', 'Leads'),
       ],
     },
-    { id: 'accent', name: 'Accent CRM', note: 'CRM', color: '#e5484d', tasks: [] },
-    { id: 'quarry', name: 'Quarry App', note: 'Quarry operations', color: '#f5a524', tasks: [] },
+    { id: 'accent', name: 'Accent CRM', note: 'CRM', color: '#9a3149', tasks: [] },
+    { id: 'quarry', name: 'Quarry App', note: 'Quarry operations', color: '#c98f22', tasks: [] },
   ],
 })
