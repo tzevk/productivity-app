@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, X, BookOpen, Bookmark, BookCheck, Library as LibraryIcon, ExternalLink, Sparkles } from 'lucide-react'
-import { BOOKS, SHELVES, bookIndex, yearLabel } from './books'
+import { Search, X, BookOpen, Bookmark, BookCheck, Library as LibraryIcon, ExternalLink, Sparkles, Shuffle, Loader2, Globe } from 'lucide-react'
+import { BOOKS, SHELVES, KINDS, kindOf, bookIndex, yearLabel } from './books'
 import { QUOTES } from './quotes'
 import { notify } from './toast'
 
@@ -63,12 +63,86 @@ export function BookOfDay({ onOpen }) {
   )
 }
 
+// The wider library: Open Library's open catalogue, by subject or by search.
+const SUBJECTS = [
+  ['fiction', 'fantasy', 'Fantasy'], ['fiction', 'science_fiction', 'Science fiction'], ['fiction', 'mystery_and_detective_stories', 'Mystery'], ['fiction', 'romance', 'Romance'],
+  ['fiction', 'historical_fiction', 'Historical fiction'], ['fiction', 'classic_literature', 'Classic literature'], ['fiction', 'short_stories', 'Short stories'],
+  ['nonfiction', 'history', 'History'], ['nonfiction', 'philosophy', 'Philosophy'], ['nonfiction', 'psychology', 'Psychology'], ['nonfiction', 'biography', 'Biography'],
+  ['nonfiction', 'science', 'Science'], ['nonfiction', 'art', 'Art'], ['nonfiction', 'travel', 'Travel'], ['nonfiction', 'nature', 'Nature'], ['nonfiction', 'business', 'Business'],
+  ['selfhelp', 'self-help', 'Self-help'], ['selfhelp', 'happiness', 'Happiness'], ['selfhelp', 'success', 'Success'], ['selfhelp', 'mindfulness', 'Mindfulness'], ['selfhelp', 'motivation', 'Motivation'],
+  ['poetry', 'poetry', 'Poetry'], ['poetry', 'love_poetry', 'Love poetry'],
+]
+const OL = 'https://openlibrary.org'
+const cover = (id, s = 'M') => id ? `https://covers.openlibrary.org/b/id/${id}-${s}.jpg` : null
+const fromSubject = w => ({ key: w.key, title: w.title, author: w.authors?.[0]?.name || 'Unknown', year: w.first_publish_year, cover: w.cover_id })
+const fromSearch = d => ({ key: d.key, title: d.title, author: d.author_name?.[0] || 'Unknown', year: d.first_publish_year, cover: d.cover_i })
+
+function useWide(subject, q) {
+  const [items, setItems] = useState([]), [busy, setBusy] = useState(false), [more, setMore] = useState(true), [err, setErr] = useState('')
+  const page = useRef(0)
+  const load = async (reset) => {
+    if (reset) { page.current = 0; setItems([]); setMore(true) }
+    setBusy(true); setErr('')
+    try {
+      const off = page.current * 24
+      const url = q ? `${OL}/search.json?q=${encodeURIComponent(q)}&limit=24&offset=${off}&fields=key,title,author_name,cover_i,first_publish_year`
+        : `${OL}/subjects/${subject}.json?limit=24&offset=${off}`
+      const d = await (await fetch(url)).json()
+      const got = (q ? d.docs.map(fromSearch) : d.works.map(fromSubject)).filter(b => b.cover)
+      setItems(x => [...(reset ? [] : x), ...got.filter(g => !x.some(y => y.key === g.key))]); page.current += 1
+      setMore((q ? d.docs : d.works).length === 24)
+    } catch { setErr('The wider library is out of reach right now. The hand-picked shelves are still here.') } finally { setBusy(false) }
+  }
+  useEffect(() => { const t = setTimeout(() => load(true), q ? 450 : 0); return () => clearTimeout(t) }, [subject, q])
+  return { items, busy, more, err, loadMore: () => load(false) }
+}
+
+function WideSheet({ book, status, mark }) {
+  const [desc, setDesc] = useState('')
+  useEffect(() => {
+    fetch(`${OL}${book.key}.json`).then(r => r.json()).then(w => {
+      const d = typeof w.description === 'string' ? w.description : w.description?.value || ''
+      const t = d.split(/\n\n|\(\[source|----------/)[0]; const cut = t.length > 700 ? t.slice(0, t.lastIndexOf('.', 700) + 1) || t.slice(0, 700) : t; setDesc(cut)
+    }).catch(() => {})
+  }, [book.key])
+  return (
+    <>
+      <img className="wide-cover lg" src={cover(book.cover, 'L')} alt={`Cover of ${book.title}`} />
+      <div className="lib-sheet-text">
+        <span className="label-sm">{book.subject || 'From the wider library'}</span>
+        <h2>{book.title}</h2>
+        <p className="book-by">{book.author}{book.year ? `, ${book.year}` : ''}</p>
+        <p className="lib-blurb">{desc || <span className="muted">Turning to the first page...</span>}</p>
+        <div className="lib-status">
+          {Object.entries(STATUS).map(([k, [l, I]]) => <button key={k} className={status[book.title] === k ? 'on' : ''} onClick={() => mark(book, k)}><I size={13} />{l}</button>)}
+        </div>
+        <a className="link small lib-find" href={`${OL}${book.key}`} target="_blank" rel="noreferrer">Read more on Open Library<ExternalLink size={12} /></a>
+      </div>
+    </>
+  )
+}
+
+function Tilt({ children }) {
+  const ref = useRef(null)
+  const move = e => { const r = ref.current.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
+    ref.current.style.transform = `perspective(900px) rotateY(${x * 18}deg) rotateX(${-y * 14}deg) translateY(-4px)`; ref.current.style.setProperty('--gx', `${(x + 0.5) * 100}%`) }
+  return <div ref={ref} className="tilt" onMouseMove={move} onMouseLeave={() => { ref.current.style.transform = '' }}>{children}</div>
+}
+
 export function Library() {
-  const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [open, setOpen] = useState(null)
+  const [kind, setKind] = useState('all'), [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [open, setOpen] = useState(null)
+  const [subject, setSubject] = useState('fantasy'), [shuffling, setShuffling] = useState(false)
   const [status, setStatus] = useState(loadStatus)
   const today = BOOKS[bookIndex()]
-  const list = useMemo(() => BOOKS.filter(b => (shelf === 'all' || (shelf === 'mine' ? status[b.title] : b.shelf === shelf))
-    && (!q || `${b.title} ${b.author} ${b.blurb}`.toLowerCase().includes(q.toLowerCase()))), [shelf, q, status])
+  const wide = useWide(subject, q.trim().length > 2 ? q.trim() : '')
+  const subjects = SUBJECTS.filter(x => kind === 'all' || kind === 'mine' || x[0] === kind)
+  useEffect(() => { if (kind !== 'all' && kind !== 'mine' && !subjects.some(x => x[1] === subject)) setSubject(subjects[0][1]) }, [kind])
+  const pick = () => {
+    setShuffling(true)
+    setTimeout(() => { const pool = list.length ? list : BOOKS; setShuffling(false); setOpen(pool[Math.floor(Math.random() * pool.length)]) }, 900)
+  }
+  const list = useMemo(() => BOOKS.filter(b => (kind === 'all' || (kind === 'mine' ? status[b.title] : kindOf(b.shelf) === kind)) && (shelf === 'all' || b.shelf === shelf)
+    && (!q || `${b.title} ${b.author} ${b.blurb}`.toLowerCase().includes(q.toLowerCase()))), [kind, shelf, q, status])
   const mark = (b, s) => {
     const next = { ...status }; if (next[b.title] === s) delete next[b.title]; else next[b.title] = s
     setStatus(next); localStorage.setItem(STATUS_KEY, JSON.stringify(next))
@@ -90,17 +164,22 @@ export function Library() {
       </motion.section>
 
       <div className="lib-bar">
-        <div className="lib-shelves">
-          {[['all', 'All books'], ...Object.entries(SHELVES), ['mine', 'My shelf']].map(([k, l]) => <button key={k} className={shelf === k ? 'on' : ''} onClick={() => setShelf(k)}>{l}</button>)}
+        <div className="lib-kinds">
+          {[['all', 'All books'], ...Object.entries(KINDS).map(([k, [l]]) => [k, l]), ['mine', 'My shelf']].map(([k, l]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); setShelf('all') }}>{l}</button>)}
         </div>
+        <button className="btn primary sm lib-pick" onClick={pick} disabled={shuffling}><Shuffle size={14} className={shuffling ? 'spin' : ''} />{shuffling ? 'Shuffling the shelves' : 'Pick a book for me'}</button>
+        {kind !== 'all' && kind !== 'mine' && KINDS[kind][1].length > 1 && <div className="lib-shelves">
+          {[['all', 'Every shelf'], ...KINDS[kind][1].map(k => [k, SHELVES[k]])].map(([k, l]) => <button key={k} className={shelf === k ? 'on' : ''} onClick={() => setShelf(k)}>{l}</button>)}
+        </div>}
         <label className="lib-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by title, author or mood" />{q && <X size={13} onClick={() => setQ('')} />}</label>
       </div>
 
+      <h3 className="lib-h"><Sparkles size={15} />Hand-picked<span>{list.length} {list.length === 1 ? 'book' : 'books'}</span></h3>
       {list.length ? (
-        <motion.div layout className="lib-grid">
+        <motion.div layout className={`lib-grid ${shuffling ? 'shuffling' : ''}`}>
           {list.map((b, i) => (
             <motion.button layout key={b.title} className="lib-book" onClick={() => setOpen(b)} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.025, 0.4) }}>
-              <Cover book={b} />
+              <Tilt><Cover book={b} /></Tilt>
               {status[b.title] && <span className="lib-tag">{STATUS[status[b.title]][0]}</span>}
               <b>{b.title}</b><span>{b.author}</span>
             </motion.button>
@@ -108,10 +187,33 @@ export function Library() {
         </motion.div>
       ) : <p className="lib-empty"><LibraryIcon size={18} />{shelf === 'mine' ? 'Your shelf is waiting for its first book.' : 'No book answers to that yet. Try another word.'}</p>}
 
+      {kind !== 'mine' && <section className="wide">
+        <h3 className="lib-h"><Globe size={15} />{q.trim().length > 2 ? `Searching every library for "${q.trim()}"` : 'The wider library'}<span>from Open Library, millions of titles</span></h3>
+        {q.trim().length <= 2 && <div className="lib-shelves wide-subjects">
+          {subjects.map(([, k, l]) => <button key={k} className={subject === k ? 'on' : ''} onClick={() => setSubject(k)}>{l}</button>)}
+        </div>}
+        {wide.err ? <p className="lib-empty">{wide.err}</p> : (
+          <div className="lib-grid wide-grid">
+            {wide.items.map((b, i) => (
+              <motion.button key={b.key} className="lib-book" onClick={() => setOpen({ ...b, wide: true, subject: SUBJECTS.find(x => x[1] === subject)?.[2] })}
+                initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % 24) * 0.02 }}>
+                <Tilt><img className="wide-cover" src={cover(b.cover)} alt="" loading="lazy" /></Tilt>
+                {status[b.title] && <span className="lib-tag">{STATUS[status[b.title]][0]}</span>}
+                <b>{b.title}</b><span>{b.author}</span>
+              </motion.button>
+            ))}
+            {wide.busy && Array.from({ length: 6 }, (_, i) => <div key={`s${i}`} className="lib-book ghost"><div className="wide-cover skeleton" /></div>)}
+          </div>
+        )}
+        {!wide.err && wide.more && !wide.busy && wide.items.length > 0 && <button className="btn ghost lib-more" onClick={wide.loadMore}>Wander further down the shelves</button>}
+        {!wide.busy && !wide.err && !wide.items.length && <p className="lib-empty">Nothing on this shelf yet. Try another word.</p>}
+      </section>}
+
       <AnimatePresence>{open && (
         <motion.div className="lib-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(null)}>
           <motion.div className="lib-sheet" initial={{ y: 30, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, opacity: 0 }} onClick={e => e.stopPropagation()}>
             <button className="icon xs lib-close" aria-label="Close" onClick={() => setOpen(null)}><X size={15} /></button>
+            {open.wide ? <WideSheet book={open} status={status} mark={mark} /> : <>
             <Cover book={open} size="lg" />
             <div className="lib-sheet-text">
               <span className="label-sm">{SHELVES[open.shelf]}</span>
@@ -124,7 +226,7 @@ export function Library() {
                 {Object.entries(STATUS).map(([k, [l, I]]) => <button key={k} className={status[open.title] === k ? 'on' : ''} onClick={() => mark(open, k)}><I size={13} />{l}</button>)}
               </div>
               <a className="link small lib-find" href={`https://openlibrary.org/search?q=${encodeURIComponent(`${open.title} ${open.author}`)}`} target="_blank" rel="noreferrer">Find it on Open Library<ExternalLink size={12} /></a>
-            </div>
+            </div></>}
           </motion.div>
         </motion.div>
       )}</AnimatePresence>

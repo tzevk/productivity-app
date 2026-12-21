@@ -1,5 +1,8 @@
 // A small, hand-picked library. Covers are painted in code from each book's palette and motif.
-export const SHELVES = { classics: 'Classics', novels: 'Modern novels', poetry: 'Poetry', wisdom: 'Philosophy and wisdom', craft: 'Work and craft', wonder: 'Wonder and myth' }
+export const SHELVES = { classics: 'Classics', novels: 'Modern novels', wonder: 'Wonder and myth', wisdom: 'Philosophy and wisdom', craft: 'Work and craft', ideas: 'Big ideas', life: 'Lives and nature',
+  habits: 'Habits and focus', heart: 'Heart and mind', create: 'Creativity', poetry: 'Poetry' }
+export const KINDS = { fiction: ['Fiction', ['classics', 'novels', 'wonder']], nonfiction: ['Non-fiction', ['wisdom', 'craft', 'ideas', 'life']], selfhelp: ['Self-help', ['habits', 'heart', 'create']], poetry: ['Poetry', ['poetry']] }
+export const kindOf = shelf => Object.keys(KINDS).find(k => KINDS[k][1].includes(shelf))
 const B = (title, author, year, shelf, blurb, why, palette, motif) => ({ title, author, year, shelf, blurb, why, palette, motif })
 export const BOOKS = [
   B('The Little Prince', 'Antoine de Saint-Exupery', 1943, 'wonder', 'A pilot stranded in the desert meets a small prince from a tiny planet, who tells him of a rose, a fox and the strange habits of grown-ups.', 'For the day you need to remember what matters.', ['#0f2a5c', '#e9c46a'], 'stars'),
@@ -23,7 +26,7 @@ export const BOOKS = [
   B('The Hobbit', 'J. R. R. Tolkien', 1937, 'wonder', 'A comfortable hobbit is talked into an adventure with thirteen dwarves and a wizard.', 'For leaving the door open to adventure.', ['#2f5233', '#ead8a6'], 'mountain'),
   B('The Fellowship of the Ring', 'J. R. R. Tolkien', 1954, 'wonder', 'A small fellowship sets out to carry a dangerous ring to the one place it can be destroyed.', 'For doing what is given to you to do.', ['#3b2a20', '#d6b25e'], 'ring'),
   B("Harry Potter and the Philosopher's Stone", 'J. K. Rowling', 1997, 'wonder', 'A boy under the stairs learns he is a wizard and finds a home at Hogwarts.', 'For the first letter that changes everything.', ['#5c1f2a', '#e8c46a'], 'stars'),
-  B('Walden', 'Henry David Thoreau', 1854, 'wisdom', 'Two years in a cabin by a pond, and a long look at what a life truly needs.', 'For simplifying.', ['#365a4a', '#e5e0c8'], 'river'),
+  B('Walden', 'Henry David Thoreau', 1854, 'life', 'Two years in a cabin by a pond, and a long look at what a life truly needs.', 'For simplifying.', ['#365a4a', '#e5e0c8'], 'river'),
   B('Meditations', 'Marcus Aurelius', 180, 'wisdom', 'A Roman emperor\'s private notes to himself on duty, calm and the shortness of life.', 'For steadiness before a busy day.', ['#4a3f35', '#dccaa8'], 'column'),
   B('Letters from a Stoic', 'Seneca', 65, 'wisdom', 'Warm, practical letters to a friend on time, fear, friendship and living well.', 'For worries that are larger in the mind.', ['#56463a', '#efe0c4'], 'column'),
   B("Man's Search for Meaning", 'Viktor E. Frankl', 1946, 'wisdom', 'A psychiatrist\'s account of the camps, and of the meaning that kept people alive.', 'For choosing your response.', ['#2b2b2b', '#e5d3b3'], 'flame'),
@@ -32,14 +35,37 @@ export const BOOKS = [
   B('The Prophet', 'Kahlil Gibran', 1923, 'poetry', 'A departing prophet speaks to a city on love, work, joy and sorrow.', 'For remembering why the work matters.', ['#6a4b2f', '#f2dfba'], 'sun'),
   B('House of Light', 'Mary Oliver', 1990, 'poetry', 'Poems of ponds, birds and attention, including The Summer Day.', 'For paying attention.', ['#41633f', '#f5e7bd'], 'leaves'),
   B('The Dream Keeper', 'Langston Hughes', 1932, 'poetry', 'Poems chosen for young readers, full of music, dreams and dignity.', 'For holding fast to dreams.', ['#23395b', '#f1c27d'], 'stars'),
-  B('Gift from the Sea', 'Anne Morrow Lindbergh', 1955, 'wisdom', 'A short book written on a beach holiday, each chapter a shell and a meditation on a woman\'s life.', 'For choosing a few beautiful things.', ['#5d8aa8', '#fbf1dc'], 'shell'),
+  B('Gift from the Sea', 'Anne Morrow Lindbergh', 1955, 'life', 'A short book written on a beach holiday, each chapter a shell and a meditation on a woman\'s life.', 'For choosing a few beautiful things.', ['#5d8aa8', '#fbf1dc'], 'shell'),
   B('A Room of One\'s Own', 'Virginia Woolf', 1929, 'craft', 'An essay on money, space and freedom as the conditions for creative work.', 'For protecting your time and space.', ['#6b4e71', '#f1e3d3'], 'window'),
   B('Bird by Bird', 'Anne Lamott', 1994, 'craft', 'Funny, honest instructions on writing and life: short assignments and messy first drafts.', 'For starting small.', ['#d08c3b', '#fff3dc'], 'bird'),
   B('On Writing', 'Stephen King', 2000, 'craft', 'Part memoir, part toolbox: how a writer is made, and how the work actually gets done.', 'For showing up to the desk.', ['#2a2a35', '#e7c05a'], 'lines'),
   B('The Writing Life', 'Annie Dillard', 1989, 'craft', 'A short, luminous book about the daily strangeness of making things.', 'For how you spend your days.', ['#3c4f5c', '#efe2c7'], 'window'),
-  B('Atomic Habits', 'James Clear', 2018, 'craft', 'Tiny changes, compounding: a practical guide to building systems instead of chasing goals.', 'For one small vote today.', ['#1c2b45', '#f4d58d'], 'dots'),
+  B('Atomic Habits', 'James Clear', 2018, 'habits', 'Tiny changes, compounding: a practical guide to building systems instead of chasing goals.', 'For one small vote today.', ['#1c2b45', '#f4d58d'], 'dots'),
   B('Candide', 'Voltaire', 1759, 'classics', 'An optimistic young man is hurled through every disaster of his age, and ends up tending a garden.', 'For laughing, then getting back to the garden.', ['#7d5a3a', '#f6e8cc'], 'leaves'),
   B('The Myth of Sisyphus', 'Albert Camus', 1942, 'wisdom', 'An essay on the absurd, and on finding happiness in the work itself.', 'For pushing the stone with a lighter heart.', ['#8b4a2a', '#f3dcc1'], 'mountain'),
+  B('The 7 Habits of Highly Effective People', 'Stephen R. Covey', 1989, 'habits', 'Seven principles, from being proactive to sharpening the saw, for a life led from the inside out.', 'For beginning with the end in mind.', ['#1d3557', '#f1faee'], 'column'),
+  B('Essentialism', 'Greg McKeown', 2014, 'habits', 'The disciplined pursuit of less: how to say no to the good so you can say yes to the vital few.', 'For a day with too many yeses.', ['#2b2d42', '#edf2f4'], 'circle'),
+  B('Deep Work', 'Cal Newport', 2016, 'habits', 'Why focused, undistracted work is rare and valuable, and rituals for doing more of it.', 'For guarding a few deep hours.', ['#0b2545', '#8da9c4'], 'lines'),
+  B('Four Thousand Weeks', 'Oliver Burkeman', 2021, 'habits', 'A warm, honest look at time management for mortals: you will never get it all done, and that is freeing.', 'For letting some things go.', ['#c8553d', '#fff1e6'], 'dots'),
+  B('Mindset', 'Carol S. Dweck', 2006, 'heart', 'The difference between believing your abilities are fixed and believing they can grow.', 'For the word "yet".', ['#3d5a80', '#e0fbfc'], 'sun'),
+  B('The Power of Now', 'Eckhart Tolle', 1997, 'heart', 'A guide to stepping out of anxious thought and into the present moment.', 'For coming back to this breath.', ['#264653', '#e9c46a'], 'circle'),
+  B('The Four Agreements', 'Don Miguel Ruiz', 1997, 'heart', 'Four simple promises: be impeccable with your word, take nothing personally, make no assumptions, always do your best.', 'For lighter days with people.', ['#6d2e46', '#f5e1da'], 'flame'),
+  B('Daring Greatly', 'Brene Brown', 2012, 'heart', 'Research on vulnerability, shame and courage, and why showing up matters more than winning.', 'For stepping into the arena.', ['#9c3d54', '#fbe7c6'], 'arches'),
+  B('Quiet', 'Susan Cain', 2012, 'heart', 'The power of introverts in a world that cannot stop talking.', 'For honouring your quieter strengths.', ['#3c6e71', '#f0f3f5'], 'moon'),
+  B('How to Win Friends and Influence People', 'Dale Carnegie', 1936, 'heart', 'Timeless, practical advice on listening, warmth and making others feel important.', 'For a day full of conversations.', ['#7b2d26', '#f0e2b6'], 'window'),
+  B('Ikigai', 'Hector Garcia and Francesc Miralles', 2016, 'heart', 'Lessons from Okinawa, home of long lives, on purpose, community and small daily joys.', 'For finding your reason to get up.', ['#b23a48', '#fcd5ce'], 'flowers'),
+  B('Grit', 'Angela Duckworth', 2016, 'habits', 'Why passion and perseverance over the long haul matter more than talent.', 'For staying with the hard thing.', ['#33415c', '#f7b267'], 'mountain'),
+  B("The Artist's Way", 'Julia Cameron', 1992, 'create', 'A twelve-week course in recovering creativity, with morning pages and artist dates.', 'For three pages, first thing.', ['#5f0f40', '#fb8b24'], 'leaves'),
+  B('Big Magic', 'Elizabeth Gilbert', 2015, 'create', 'On living creatively beyond fear, and treating inspiration as a visitor worth welcoming.', 'For making something just because.', ['#e07a5f', '#fdf0d5'], 'stars'),
+  B('The War of Art', 'Steven Pressfield', 2002, 'create', 'A short, fierce book about Resistance and the daily discipline of turning pro.', 'For beating the voice that says later.', ['#1b1b1e', '#d64933'], 'rays'),
+  B('Sapiens', 'Yuval Noah Harari', 2011, 'ideas', 'A brief history of humankind, from foragers to the shared stories that run the modern world.', 'For seeing the long view.', ['#a68a64', '#2c2a26'], 'dots'),
+  B('Thinking, Fast and Slow', 'Daniel Kahneman', 2011, 'ideas', 'Two systems of thought, and the quiet biases that shape our judgments.', 'For a decision worth slowing down for.', ['#22333b', '#eae0d5'], 'lines'),
+  B('Braiding Sweetgrass', 'Robin Wall Kimmerer', 2013, 'life', 'A botanist and member of the Citizen Potawatomi Nation weaves science and Indigenous wisdom about plants and gratitude.', 'For noticing the gifts around you.', ['#4f772d', '#ecf39e'], 'leaves'),
+  B('When Breath Becomes Air', 'Paul Kalanithi', 2016, 'life', 'A young neurosurgeon, facing his own diagnosis, asks what makes a life worth living.', 'For holding today a little closer.', ['#283d3b', '#edddd4'], 'flame'),
+  B('One Hundred Years of Solitude', 'Gabriel Garcia Marquez', 1967, 'novels', 'Seven generations of the Buendia family in the magical town of Macondo.', 'For losing yourself in wonder.', ['#9a031e', '#fbd87f'], 'tree'),
+  B('The Remains of the Day', 'Kazuo Ishiguro', 1989, 'novels', 'An English butler drives across the countryside and slowly faces what his loyalty cost him.', 'For a quiet evening of reflection.', ['#4a4e69', '#f2e9e4'], 'hills'),
+  B('Norwegian Wood', 'Haruki Murakami', 1987, 'novels', 'A student in 1960s Tokyo, caught between two women and the memory of a lost friend.', 'For gentle melancholy and music.', ['#2d6a4f', '#f1faee'], 'leaves'),
+  B('The Night Circus', 'Erin Morgenstern', 2011, 'wonder', 'A black-and-white circus that opens only at night, and two young magicians bound to a contest.', 'For pure enchantment.', ['#14213d', '#e5e5e5'], 'stars'),
 ]
 export const bookIndex = (d = new Date()) => { const s = new Date(d.getFullYear(), 0, 0); return (Math.floor((d - s) / 864e5) * 7 + d.getFullYear()) % BOOKS.length }
 export const yearLabel = y => (y < 0 ? `c. ${-y} BCE` : y < 1000 ? `c. ${y} CE` : String(y))
