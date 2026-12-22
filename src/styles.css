@@ -1055,3 +1055,64 @@ form.add::before, form.add::after { display: none !important; }
 .plan-doc .bhead { font-size: 14px; }
 .plan-doc .chapters a { color: var(--ink-2); }
 .plan-card .muted { color: var(--ink-2); }
+
+/* ---------- Business plan: hero, tabs, canvas, numbers ---------- */
+.plan-hero { display: flex; gap: 20px; align-items: flex-start; margin: 22px 0 18px; padding: 24px 26px; border-radius: 22px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 9%, var(--raised)), var(--raised) 60%);
+  border: 1px solid color-mix(in srgb, var(--c) 22%, var(--line)); box-shadow: 0 20px 44px -30px rgba(4,10,24,.45); }
+.plan-hero .h1 { font-family: var(--serif); font-size: clamp(26px, 3vw, 36px); font-weight: 400; width: 100%; color: var(--ink); }
+.plan-hero .note { width: 100%; font-size: 15.5px; color: var(--ink-2); margin-top: 2px; }
+.plan-hero-meta { margin-top: 14px; flex-wrap: wrap; align-items: center; }
+.plan-progress { color: var(--ink-2); }
+.plan-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line-2); margin-bottom: 18px; position: sticky; top: 0; z-index: 6; background: var(--bg) var(--grain); }
+.plan-tabs button { position: relative; display: flex; align-items: center; gap: 7px; padding: 12px 16px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.plan-tabs button:hover, .plan-tabs button.on { color: var(--ink); }
+.plan-tabs button.on svg { color: var(--c); }
+.plan-tab-bar { position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--c); }
+.plan-hint { color: var(--ink-2); font-size: 14px; margin: 0 0 14px; }
+.chapter-note { color: var(--ink-2); margin: 2px 0 0; }
+.block .done { color: var(--good); margin-left: auto; }
+.plan-foot { margin-top: 28px; }
+.plan-card { border-top: 3px solid var(--c) !important; }
+.plan-card-tag { color: var(--ink-2); } .plan-card-meta { color: var(--muted); display: flex; align-items: center; gap: 5px; margin-top: auto; }
+
+.canvas { display: grid; gap: 10px; grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-areas: "pr pr so so uv uv ad ad cu cu" "pr pr me me uv uv ch ch cu cu" "co co co co co re re re re re"; }
+.canvas > div { display: flex; } .canvas > div > .block { flex: 1; }
+.block.compact { padding: 14px 15px; } .block.compact .prompt { font-size: 13.5px; }
+.block.compact textarea { min-height: 90px; font-size: 15px; }
+@media (max-width: 1000px) { .canvas { grid-template-columns: 1fr 1fr; grid-template-areas: "uv uv" "pr cu" "so ad" "me ch" "co re"; } }
+@media (max-width: 600px) { .canvas { grid-template-columns: 1fr; grid-template-areas: "uv" "pr" "cu" "so" "ad" "me" "ch" "co" "re"; } .plan-hero { flex-direction: column; padding: 20px; } }
+
+.numbers-grid { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .numbers-grid { grid-template-columns: 1fr; } }
+.num-inputs { gap: 4px !important; }
+.num-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.num-field b { display: block; font-size: 13.5px; color: var(--ink); font-weight: 600; } .num-field small { color: var(--muted); font-size: 12px; }
+.num-in { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line-2); border-radius: 9px; padding: 0 9px; background: var(--panel); }
+.num-in:focus-within { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 15%, transparent); }
+.num-in i { font-style: normal; color: var(--muted); font-size: 13px; }
+.num-in input { width: 92px; padding: 7px 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.cur { border: 1px solid var(--line-2); border-radius: 8px; padding: 3px 6px; color: var(--ink); background: var(--panel); }
+.num-results { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.kpi small { color: var(--ink-2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.kpi b { font-family: var(--serif); font-weight: 400; font-size: 28px; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi span { color: var(--muted); font-size: 12.5px; }
+.kpi.bad b { color: var(--bad); }
+.legend { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; font-weight: 500; }
+.lg { width: 10px; height: 10px; border-radius: 3px; display: inline-block; } .lg.rev { background: color-mix(in srgb, var(--c) 35%, transparent); } .lg.pro { background: var(--c); margin-left: 8px; }
+.bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 220px; padding-top: 10px; }
+.bar-col { display: grid; grid-template-rows: 3fr 1fr auto; min-width: 0; }
+.bar-pos { position: relative; border-bottom: 1px solid var(--line-2); }
+.bar-neg { position: relative; }
+.bar { position: absolute; left: 12%; right: 12%; border-radius: 4px 4px 0 0; transition: height .35s ease; }
+.bar-pos .bar { bottom: 0; } .bar.rev { background: color-mix(in srgb, var(--c) 30%, transparent); } .bar.pro { background: var(--c); left: 28%; right: 28%; }
+.bar.loss { top: 0; background: var(--bad); opacity: .75; border-radius: 0 0 4px 4px; left: 28%; right: 28%; max-height: 100%; }
+.bar-col small { text-align: center; color: var(--muted); font-size: 11px; padding-top: 4px; }
+.table-card { margin-top: 14px; overflow-x: auto; padding: 6px 10px !important; }
+.proj { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.proj th { text-align: right; color: var(--ink-2); font-weight: 600; font-size: 12px; padding: 10px; border-bottom: 1px solid var(--line-2); }
+.proj td { text-align: right; padding: 8px 10px; color: var(--ink); border-bottom: 1px solid var(--line); }
+.proj th:first-child, .proj td:first-child { text-align: left; } .proj tr:last-child td { border-bottom: 0; } .proj td.neg { color: var(--bad); }
+@media print { .plan-tabs { display: none !important; } .plan-hero { box-shadow: none; } }

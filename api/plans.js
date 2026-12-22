@@ -2,7 +2,9 @@ import { db, handler, oid, out } from './_lib/core.js'
 import { pick } from './_lib/crud.js'
 import { connectedIds } from './connections.js'
 
-const KEYS = ['vision', 'mission', 'customer', 'problem', 'solution', 'offer', 'channels', 'revenue', 'costs', 'advantage', 'metrics', 'goals', 'milestones', 'risks', 'team', 'reflection']
+const KEYS = ['vision', 'mission', 'uvp', 'customer', 'problem', 'solution', 'offer', 'channels', 'revenue', 'costs', 'advantage', 'metrics', 'goals', 'milestones', 'risks', 'team', 'reflection']
+
+const NUMS = ['price', 'unitCost', 'fixedCosts', 'customers', 'newPerMonth', 'churnPct', 'cash']
 
 const shape = (b, fill) => pick(b, {
   name: v => String(v || 'Untitled plan').slice(0, 120),
@@ -10,6 +12,8 @@ const shape = (b, fill) => pick(b, {
   color: v => String(v || '#5b5bd6').slice(0, 20),
   stage: v => (['idea', 'building', 'launched', 'growing'].includes(v) ? v : 'idea'),
   sections: v => Object.fromEntries(KEYS.map(k => [k, String(v?.[k] ?? '').slice(0, 8000)])),
+  numbers: v => Object.fromEntries(NUMS.map(k => { const n = Number(v?.[k]); return [k, Number.isFinite(n) ? Math.max(-1e12, Math.min(1e12, n)) : 0] })),
+  currency: v => String(v || '₹').slice(0, 4),
 }, fill)
 
 // Plans are private to their owner unless shared, read-only, with accepted connections.

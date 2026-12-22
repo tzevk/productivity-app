@@ -13,7 +13,7 @@ const taskTable = (ts, byId) => ({
   rows: ts.map(t => [t.title, byId[t.projectId]?.name, STATUS[t.status], t.priority, t.due || '', t.tags,
     (t.subtasks || []).map(s => `${s.done ? '[x]' : '[ ]'} ${s.title}`).join('; '), t.notes]),
 })
-const PLAN_LABELS = { vision: 'Vision', mission: 'Mission', customer: 'Ideal customer', problem: 'Problem', solution: 'Solution', offer: 'Offer and pricing',
+const PLAN_LABELS = { vision: 'Vision', mission: 'Mission', uvp: 'Unique value proposition', customer: 'Ideal customer', problem: 'Problem', solution: 'Solution', offer: 'Offer and pricing',
   advantage: 'Unfair advantage', channels: 'Channels', revenue: 'Revenue streams', costs: 'Costs', metrics: 'Key metrics', goals: 'Goals this quarter',
   milestones: 'Milestones', risks: 'Risks', team: 'People and partners', reflection: 'Reflection' }
 
