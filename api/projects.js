@@ -1,7 +1,8 @@
 import { db, handler, oid, clean, out } from './_lib/core.js'
 import { connectedIds } from './connections.js'
 
-const FIELDS = ['name', 'note', 'color', 'order', 'archived']
+const FIELDS = ['name', 'note', 'color', 'order', 'archived', 'sheets']
+const tooBig = b => b?.sheets !== undefined && (!Array.isArray(b.sheets) || JSON.stringify(b.sheets).length > 900000)
 
 export default handler(async (req, res, uid) => {
   const col = (await db()).collection('projects')
@@ -20,6 +21,7 @@ export default handler(async (req, res, uid) => {
     ])
   }
   if (req.method === 'POST') {
+    if (tooBig(req.body)) return res.status(413).json({ error: 'Sheets are too large to save' })
     const data = clean(req.body, FIELDS)
     if (!data.name?.trim()) return res.status(400).json({ error: 'Name required' })
     const doc = { color: '#5b5bd6', note: '', order: Date.now(), ...data, userId: uid, createdAt: new Date() }
@@ -28,6 +30,7 @@ export default handler(async (req, res, uid) => {
   }
   if (!id) return res.status(400).json({ error: 'id required' })
   if (req.method === 'PATCH') {
+    if (tooBig(req.body)) return res.status(413).json({ error: 'Sheets are too large to save' })
     const set = clean(req.body, FIELDS)
     if (Array.isArray(req.body?.sharedWith)) {
       const allowed = await connectedIds(await db(), uid)
