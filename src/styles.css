@@ -133,7 +133,7 @@ h4 { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: u
 .nav.on svg { color: var(--accent); }
 .count { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .swatch { width: 9px; height: 9px; border-radius: 3px; flex: none; display: inline-block; }
-.me { display: flex; align-items: center; gap: 6px; padding: 12px 4px 0 10px; border-top: 1px solid var(--line); margin-top: 10px; }
+.me { display: flex; align-items: center; gap: 6px; padding: 12px 4px 0 10px; border-top: 1px solid var(--line); margin-top: auto; }
 .me a { color: var(--muted); text-decoration: none; font-size: 12.5px; } .me a:hover { color: var(--ink); text-decoration: underline; }
 .focus { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 13px; margin-top: auto; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); }
 .side .label + .projects { margin-bottom: 18px; }

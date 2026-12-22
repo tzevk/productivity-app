@@ -14,7 +14,7 @@ import { Library, BookOfDay } from './library'
 import { QUOTES, quoteIndex } from './quotes'
 import { ExportMenu } from './ExportMenu'
 import { Sheets } from './sheets'
-import { QuickAdd, TaskList, Board, Drawer, Palette, FocusTimer, Ring, PRIO_RANK } from './components'
+import { QuickAdd, TaskList, Board, Drawer, Palette, Ring, PRIO_RANK } from './components'
 
 export const COLORS = ['#163d7a', '#9a3149', '#c9a24a', '#4a6fb5', '#3a7a48', '#6b4f9e', '#2c5aa0', '#7a5b3a']
 const pct = ts => (ts.length ? Math.round((ts.filter(t => t.status === 'done').length / ts.length) * 100) : 0)
@@ -199,13 +199,13 @@ function Workspace({ user, onLogout }) {
     { key: 'v-today', label: 'Today', hint: 'T', icon: <Sun size={14} />, run: () => setView({ type: 'today' }) },
     { key: 'v-up', label: 'Upcoming', hint: 'U', icon: <CalendarDays size={14} />, run: () => setView({ type: 'upcoming' }) },
     { key: 'v-all', label: 'All tasks', icon: <Inbox size={14} />, run: () => setView({ type: 'all' }) },
+    { key: 'v-pomo', label: 'Pomodoro', icon: <Timer size={14} />, run: () => setView({ type: 'pomodoro' }) },
     { key: 'v-notes', label: 'Notes', icon: <StickyNote size={14} />, run: () => setView({ type: 'notes' }) },
     { key: 'v-hab', label: 'Habits', icon: <Repeat size={14} />, run: () => setView({ type: 'habits' }) },
     { key: 'v-biz', label: 'Business plans', icon: <Briefcase size={14} />, run: () => setView({ type: 'business' }) },
     { key: 'v-journal', label: 'Journal', icon: <BookOpen size={14} />, run: () => setView({ type: 'journal' }) },
     { key: 'v-daily', label: 'Daily quote and affirmations', icon: <Quote size={14} />, run: () => setView({ type: 'daily' }) },
     { key: 'v-lib', label: 'Library', icon: <LibraryIcon size={14} />, run: () => setView({ type: 'library' }) },
-    { key: 'v-pomo', label: 'Pomodoro', icon: <Timer size={14} />, run: () => setView({ type: 'pomodoro' }) },
     { key: 'v-people', label: 'People and sharing', icon: <Users size={14} />, run: () => setView({ type: 'people' }) },
     { key: 'v-ins', label: 'Insights', icon: <BarChart3 size={14} />, run: () => setView({ type: 'insights' }) },
     { key: 'a-new', label: 'New task', hint: 'N', icon: <Plus size={14} />, run: () => setTimeout(() => addRef.current?.focus(), 50) },
@@ -251,7 +251,6 @@ function Workspace({ user, onLogout }) {
         {nav('journal', 'Journal', BookOpen)}
         {nav('daily', 'Daily', Quote)}
         {nav('library', 'Library', LibraryIcon)}
-        {nav('pomodoro', 'Pomodoro', Timer)}
         <div className="label">Review</div>
         {nav('insights', 'Insights', BarChart3)}
         {nav('people', 'People', Users)}
@@ -280,7 +279,6 @@ function Workspace({ user, onLogout }) {
             )
           })}
         </div>
-        {view.type !== 'pomodoro' && <FocusTimer onOpen={() => setView({ type: 'pomodoro' })} />}
         <div className="me row between">
           <a className="ellipsis grow" href={`mailto:${user.email}`} title="Email address">{user.username || user.email}</a>
           <ThemeToggle />
