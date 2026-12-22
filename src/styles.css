@@ -471,7 +471,10 @@ body { background:
 .side .mini-seg button { color: rgba(244, 236, 219, 0.6); } .side .mini-seg button.on { background: rgba(255,255,255,0.14); color: #fff; }
 .side .bar { background: rgba(255,255,255,0.12); } .side .bar div { background: #e6c478; }
 .side .me { border-top-color: rgba(255,255,255,0.1); } .side .me a { color: rgba(244, 236, 219, 0.7); } .side .me a:hover { color: #fff; }
-.side .ring circle:first-child { stroke: rgba(255,255,255,0.15); }
+.side .ring circle:first-child { stroke: rgba(255,255,255,0.32); }
+.side .projects .nav { color: #fbf3e2; font-weight: 500; }
+.side .projects .nav .ring { filter: brightness(1.6) saturate(1.2); }
+.side .projects .count { color: rgba(244, 236, 219, 0.8); }
 .cover { background-blend-mode: normal; } .cover::before { display: none; }
 .cover::after { border-color: rgba(230, 196, 120, 0.4); }
 .gilt { background: linear-gradient(90deg, #e6c478, transparent); }
@@ -549,7 +552,7 @@ body { background:
   .side { height: 100%; overflow: hidden; padding-top: 18px; padding-bottom: 14px; }
   .side .label { padding-top: 14px; }
   .side .label + .projects { margin-bottom: 10px; }
-  .projects { flex: 1 1 auto; min-height: 36px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+  .projects { flex: 1 1 auto; min-height: 140px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
   .focus { margin-top: 8px; flex: none; }
   .main { height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-gutter: stable; }
 }
