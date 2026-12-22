@@ -32,8 +32,18 @@ const HASH = {
   'Turner, J. M. W. - The Fighting Téméraire tugged to her last Berth to be broken.jpg': '9/94',
   'Gustave Caillebotte - Paris Street; Rainy Day - Google Art Project.jpg': '1/17',
   "Mary Cassatt - The Child's Bath - Google Art Project.jpg": '7/72',
+  'Van Gogh - Country road in Provence by night.jpg': '1/10',
+  'Caspar David Friedrich - Frau vor untergehender Sonne.jpg': '7/7e',
+  'Paul Cézanne - Mont Sainte-Victoire - Google Art Project.jpg': 'a/ac',
+  'Berthe Morisot - The Cradle - Google Art Project.jpg': 'c/ca',
+  'Alfred Sisley - Snow at Louveciennes - Google Art Project.jpg': 'c/cb',
+  'Pieter Bruegel the Elder - Hunters in the Snow (Winter) - Google Art Project.jpg': 'd/d8',
+  'John Singer Sargent - Carnation, Lily, Lily, Rose - Google Art Project.jpg': 'e/ed',
+  'Camille Pissarro - Boulevard Montmartre, Spring - Google Art Project.jpg': 'f/ff',
+  'Claude Monet - Haystacks, end of Summer - Google Art Project.jpg': 'f/ff',
 }
 const THEME = {'The Starry Night': 'night', 'Water Lilies': 'garden', 'The Great Wave off Kanagawa': 'sea', 'Wanderer above the Sea of Fog': 'land', 'Impression, Sunrise': 'sea', 'Wheatfield with Crows': 'land', 'The Monk by the Sea': 'sea', 'Cafe Terrace at Night': 'night', 'Among the Sierra Nevada': 'land', 'Almond Blossom': 'garden', 'A Sunday on La Grande Jatte': 'life', 'Woman with a Parasol': 'life', 'Poppies': 'garden', 'The Magpie': 'land', 'Sunflowers': 'garden', 'Irises': 'garden', 'The Bedroom': 'life', 'Starry Night Over the Rhone': 'night', 'The Milkmaid': 'life', 'Girl with a Pearl Earring': 'life', 'Fine Wind, Clear Morning': 'sea', 'The Birth of Venus': 'sea', 'The Lady of Shalott': 'land', 'Luncheon of the Boating Party': 'life', 'The Gleaners': 'land', 'The Fighting Temeraire': 'sea', 'Paris Street; Rainy Day': 'life', "The Child's Bath": 'life'}
+Object.assign(THEME, { 'Country Road in Provence by Night': 'night', 'Woman before the Setting Sun': 'land', 'Mont Sainte-Victoire': 'land', 'The Cradle': 'life', 'Snow at Louveciennes': 'land', 'Hunters in the Snow': 'land', 'Carnation, Lily, Lily, Rose': 'garden', 'Boulevard Montmartre, Spring': 'life', 'Haystacks, End of Summer': 'land' })
 export const THEMES = { sea: 'Sea and sky', garden: 'Gardens and blossom', night: 'Night', land: 'Landscapes', life: 'People and life' }
 export const PAINTINGS = [
   ['Van Gogh - Starry Night - Google Art Project.jpg', 'The Starry Night', 'Vincent van Gogh', '1889', 'Painted from memory, by day, of the view from his window at Saint-Remy.'],
@@ -64,6 +74,15 @@ export const PAINTINGS = [
   ['Turner, J. M. W. - The Fighting Téméraire tugged to her last Berth to be broken.jpg', 'The Fighting Temeraire', 'J. M. W. Turner', '1839', 'An old warship towed to her last berth beneath a blazing sunset.'],
   ['Gustave Caillebotte - Paris Street; Rainy Day - Google Art Project.jpg', 'Paris Street; Rainy Day', 'Gustave Caillebotte', '1877', 'The new Paris in the rain, with umbrellas and wet stones.'],
   ["Mary Cassatt - The Child's Bath - Google Art Project.jpg", "The Child's Bath", 'Mary Cassatt', '1893', 'A tender everyday moment, seen from above like a Japanese print.'],
+  ['Van Gogh - Country road in Provence by night.jpg', 'Country Road in Provence by Night', 'Vincent van Gogh', '1890', 'A cypress, a crescent moon, and two travellers walking home late.'],
+  ['Caspar David Friedrich - Frau vor untergehender Sonne.jpg', 'Woman before the Setting Sun', 'Caspar David Friedrich', 'c. 1818', 'She opens her arms to the light, and we stand just behind her.'],
+  ['Paul Cézanne - Mont Sainte-Victoire - Google Art Project.jpg', 'Mont Sainte-Victoire', 'Paul Cezanne', 'c. 1887', 'The mountain near his home, which he painted more than sixty times.'],
+  ['Berthe Morisot - The Cradle - Google Art Project.jpg', 'The Cradle', 'Berthe Morisot', '1872', 'Her sister Edma watching over her sleeping daughter through a veil.'],
+  ['Alfred Sisley - Snow at Louveciennes - Google Art Project.jpg', 'Snow at Louveciennes', 'Alfred Sisley', '1878', 'A hushed village lane, and one figure walking away into the white.'],
+  ['Pieter Bruegel the Elder - Hunters in the Snow (Winter) - Google Art Project.jpg', 'Hunters in the Snow', 'Pieter Bruegel the Elder', '1565', 'Tired hunters come home while skaters play on the frozen ponds below.'],
+  ['John Singer Sargent - Carnation, Lily, Lily, Rose - Google Art Project.jpg', 'Carnation, Lily, Lily, Rose', 'John Singer Sargent', '1885', 'Painted only in the few minutes of dusk light each evening, over two summers.'],
+  ['Camille Pissarro - Boulevard Montmartre, Spring - Google Art Project.jpg', 'Boulevard Montmartre, Spring', 'Camille Pissarro', '1897', 'Paris seen from a hotel window, the trees just coming into leaf.'],
+  ['Claude Monet - Haystacks, end of Summer - Google Art Project.jpg', 'Haystacks, End of Summer', 'Claude Monet', '1891', 'Part of a series where the subject is really the changing light.'],
 ].map(([file, title, artist, year, note], i) => ({ id: i, file, title, artist, year, note, theme: THEME[title] || 'land', src: w => W(file)(w) }))
 
 // Personal preferences, kept on this device.
