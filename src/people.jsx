@@ -68,7 +68,7 @@ export function People({ onChange }) {
   )
 }
 
-export function ShareButton({ project, onSave }) {
+export function ShareButton({ project, onSave, noun = 'project' }) {
   const [open, setOpen] = useState(false), [list] = useConnections(), ref = useRef()
   useEffect(() => {
     if (!open) return
@@ -80,7 +80,7 @@ export function ShareButton({ project, onSave }) {
   const toggle = async c => {
     const on = ids.includes(c.person.id)
     await onSave(on ? ids.filter(x => x !== c.person.id) : [...ids, c.person.id])
-    notify(on ? `Stopped sharing with ${c.person.name}` : `Shared with ${c.person.name}`, 'success', on ? '' : 'They can now read this project.')
+    notify(on ? `Stopped sharing with ${c.person.name}` : `Shared with ${c.person.name}`, 'success', on ? '' : `They can now read this ${noun}.`)
   }
   return (
     <div className="share-wrap" ref={ref}>

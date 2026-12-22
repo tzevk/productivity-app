@@ -1037,3 +1037,21 @@ form.add::before, form.add::after { display: none !important; }
 .sheet-actions { flex-wrap: wrap; }
 .sheet-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 20px; color: var(--muted); text-align: center; font-family: var(--serif); font-size: 16px; }
 .sheet-empty svg { color: var(--accent); }
+
+/* Sheets always render light, whatever the app theme. */
+.formula, .sheet-wrap {
+  color-scheme: light;
+  --raised: #ffffff; --panel: #f6f4ef; --ink: #2b2520; --muted: #7d7366;
+  --line: #e6e1d7; --line-2: #d9d2c4; --accent: #355e4b; --accent-soft: rgba(53, 94, 75, 0.1);
+  color: var(--ink);
+}
+.formula input { color: var(--ink); }
+
+/* Business plans: stronger contrast so the writing is easy to read. */
+.plan-doc .prompt { color: var(--ink-2); font-size: 15px; opacity: 1; }
+.plan-doc .block textarea { color: var(--ink); font-size: 16.5px; line-height: 1.7; }
+.plan-doc .block textarea::placeholder, .plan-doc .note::placeholder { color: var(--muted); opacity: 1; }
+.plan-doc .chapter-head .muted, .plan-doc .plan-head .note { color: var(--ink-2); }
+.plan-doc .bhead { font-size: 14px; }
+.plan-doc .chapters a { color: var(--ink-2); }
+.plan-card .muted { color: var(--ink-2); }

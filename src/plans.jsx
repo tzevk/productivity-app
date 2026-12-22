@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Trash2, ArrowLeft, Compass, Users, Lightbulb, Coins, Megaphone, Target, ShieldAlert, Sparkles, Flag, LineChart, Wallet, Rocket, HeartHandshake, NotebookPen, Printer } from 'lucide-react'
+import { Plus, Trash2, ArrowLeft, Compass, Users, Lightbulb, Coins, Megaphone, Target, ShieldAlert, Sparkles, Flag, LineChart, Wallet, Rocket, HeartHandshake, NotebookPen, Printer, Eye } from 'lucide-react'
 import { api } from './lib'
 import { notify, ask, askText } from './toast'
 import { Ring } from './components'
+import { ShareButton } from './people'
 
 // The plan is read top to bottom like a story: why, who, what, how it earns, how it grows, what could go wrong.
 const CHAPTERS = [
@@ -68,7 +69,7 @@ export function Plans() {
         <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <p className="lede">A business plan is a conversation with your future self. Write it in plain words, revisit it monthly, and let it change as you learn.</p>
           <div className="grid plans-grid">
-            {plans.map((p, i) => (
+            {plans.filter(p => !p.shared).map((p, i) => (
               <motion.button key={p.id} className="card plan-card" onClick={() => setOpenId(p.id)} whileHover={{ y: -3 }}
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
                 <div className="row between"><Ring value={pctOf(p)} color={p.color} /><span className="badge">{STAGES.find(s => s[0] === p.stage)?.[1]}</span></div>
@@ -81,6 +82,19 @@ export function Plans() {
               <Plus size={18} /><span>Start a new plan</span>
             </motion.button>
           </div>
+          {plans.some(p => p.shared) && <>
+            <div className="label shared-label">Shared with me</div>
+            <div className="grid plans-grid">
+              {plans.filter(p => p.shared).map(p => (
+                <motion.button key={p.id} className="card plan-card" onClick={() => setOpenId(p.id)} whileHover={{ y: -3 }}>
+                  <div className="row between"><Ring value={pctOf(p)} color={p.color} /><span className="badge">{STAGES.find(s => s[0] === p.stage)?.[1]}</span></div>
+                  <h3>{p.name}</h3>
+                  {p.tagline && <p className="muted small">{p.tagline}</p>}
+                  <p className="muted small row gap4"><Eye size={12} />Shared by {p.ownerName}</p>
+                </motion.button>
+              ))}
+            </div>
+          </>}
         </motion.div>
       )}
     </AnimatePresence>
@@ -88,6 +102,7 @@ export function Plans() {
 }
 
 function PlanDoc({ plan, update, onBack, onDelete }) {
+  const ro = !!plan.shared
   const save = (key, value) => {
     if ((plan.sections?.[key] || '') === value) return
     update(plan.id, { sections: { ...plan.sections, [key]: value } })
@@ -97,20 +112,22 @@ function PlanDoc({ plan, update, onBack, onDelete }) {
       <div className="row between noprint">
         <button className="link small row gap4" onClick={onBack}><ArrowLeft size={13} />All plans</button>
         <div className="row gap4">
+          {!ro && <ShareButton project={plan} noun="plan" onSave={ids => update(plan.id, { sharedWith: ids })} />}
           <button className="icon" title="Print or save as PDF" onClick={() => window.print()}><Printer size={14} /></button>
-          <button className="icon danger" title="Delete plan" onClick={onDelete}><Trash2 size={14} /></button>
+          {!ro && <button className="icon danger" title="Delete plan" onClick={onDelete}><Trash2 size={14} /></button>}
         </div>
       </div>
       <header className="plan-head">
         <div className="row"><Ring value={pctOf(plan)} color={plan.color} size={52} />
           <div className="grow">
-            <input className="h1" defaultValue={plan.name} onBlur={e => e.target.value.trim() && update(plan.id, { name: e.target.value.trim() })} />
-            <input className="note" defaultValue={plan.tagline} placeholder="Your one line pitch: We help [who] do [what] so they can [result]."
-              onBlur={e => update(plan.id, { tagline: e.target.value })} />
+            {ro && <p className="shared-by"><Eye size={13} />Shared by {plan.ownerName}. You can read along; only they can make changes.</p>}
+            <input className="h1" readOnly={ro} defaultValue={plan.name} onBlur={e => !ro && e.target.value.trim() && update(plan.id, { name: e.target.value.trim() })} />
+            <input className="note" readOnly={ro} defaultValue={plan.tagline} placeholder="Your one line pitch: We help [who] do [what] so they can [result]."
+              onBlur={e => !ro && update(plan.id, { tagline: e.target.value })} />
           </div>
         </div>
         <div className="seg noprint">
-          {STAGES.map(([id, l]) => <button key={id} className={plan.stage === id ? 'on' : ''} onClick={() => update(plan.id, { stage: id })}>{l}</button>)}
+          {STAGES.map(([id, l]) => <button key={id} disabled={ro && plan.stage !== id} className={plan.stage === id ? 'on' : ''} onClick={() => !ro && update(plan.id, { stage: id })}>{l}</button>)}
         </div>
       </header>
 
@@ -131,8 +148,8 @@ function PlanDoc({ plan, update, onBack, onDelete }) {
                 <div key={it.key} className={`block ${has ? 'has' : ''}`} style={{ '--c': plan.color }}>
                   <div className="row gap8 bhead"><it.icon size={14} /><b>{it.label}</b></div>
                   <p className="prompt">{it.prompt}</p>
-                  <textarea defaultValue={plan.sections?.[it.key] || ''} placeholder="Write freely, in your own words"
-                    onBlur={e => save(it.key, e.target.value)}
+                  <textarea readOnly={ro} ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` } }} defaultValue={plan.sections?.[it.key] || ''} placeholder={ro ? 'Not written yet' : 'Write freely, in your own words'}
+                    onBlur={e => !ro && save(it.key, e.target.value)}
                     onInput={e => { e.target.style.height = 'auto'; e.target.style.height = `${e.target.scrollHeight}px` }} />
                 </div>
               )

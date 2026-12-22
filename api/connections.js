@@ -47,6 +47,8 @@ export default handler(async (req, res, uid) => {
     const other = String(c.from) === String(uid) ? c.to : c.from
     await d.collection('projects').updateMany({ userId: uid }, { $pull: { sharedWith: other } })
     await d.collection('projects').updateMany({ userId: other }, { $pull: { sharedWith: uid } })
+    await d.collection('plans').updateMany({ userId: uid }, { $pull: { sharedWith: other } })
+    await d.collection('plans').updateMany({ userId: other }, { $pull: { sharedWith: uid } })
     await col.deleteOne({ _id: id })
     return res.json({ ok: true })
   }
