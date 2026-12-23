@@ -42,6 +42,7 @@ export default handler(async (req, res, uid) => {
   if (req.method === 'DELETE') {
     await col.deleteOne({ _id: id, userId: uid })
     await (await db()).collection('tasks').deleteMany({ projectId: id, userId: uid })
+    await (await db()).collection('files').deleteMany({ projectId: id, userId: uid })
     return res.json({ ok: true })
   }
   res.status(405).end()

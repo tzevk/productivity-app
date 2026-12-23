@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BookMarked, ListChecks, Sprout, UserRound, Mail, LockKeyhole, Eye, EyeOff, AlertCircle, CheckCircle2, Loader2, ArrowRight, Menu, Inbox as InboxIcon, FolderOpen } from 'lucide-react'
 import { Toaster, notify, ask as askToast, askText } from './toast'
-import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2 } from 'lucide-react'
+import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2, Paperclip } from 'lucide-react'
 import { api, today, addDays, iso } from './lib'
 import { useWorkspace } from './store'
 import { Notes, Habits, HabitStrip, useHabits, QuoteCard, Daily } from './spaces'
@@ -14,6 +14,7 @@ import { Library, BookOfDay } from './library'
 import { QUOTES, quoteIndex } from './quotes'
 import { ExportMenu } from './ExportMenu'
 import { Sheets } from './sheets'
+import { ProjectFiles } from './files'
 import { QuickAdd, TaskList, Board, Drawer, Palette, Ring, PRIO_RANK } from './components'
 
 export const COLORS = ['#163d7a', '#9a3149', '#c9a24a', '#4a6fb5', '#3a7a48', '#6b4f9e', '#2c5aa0', '#7a5b3a']
@@ -329,6 +330,7 @@ function Workspace({ user, onLogout }) {
                     <button className={layout === 'list' ? 'on' : ''} onClick={() => setLayout('list')}><List size={13} />List</button>
                     <button className={layout === 'board' ? 'on' : ''} onClick={() => setLayout('board')}><Columns3 size={13} />Board</button>
                     {project && <button className={layout === 'sheets' ? 'on' : ''} onClick={() => setLayout('sheets')}><Table2 size={13} />Sheets</button>}
+                    {project && <button className={layout === 'files' ? 'on' : ''} onClick={() => setLayout('files')}><Paperclip size={13} />Files</button>}
                   </div>
                   <div className="row gap8">
                     {layout === 'list' && view.type !== 'today' && doneCount > 0 &&
@@ -337,11 +339,12 @@ function Workspace({ user, onLogout }) {
                   </div>
                 </div>
                 {project && layout === 'sheets' ? <Sheets key={project.id} project={project} readOnly={!!project.shared} onSave={sheets => ws.updateProject(project.id, { sheets })} />
+                  : project && layout === 'files' ? <ProjectFiles key={project.id} project={project} readOnly={!!project.shared} />
                   : ws.loading ? <Skeleton /> : layout === 'board'
                   ? <Board tasks={visible} projectsById={byId} onUpdate={rowProps.onUpdate} onOpen={rowProps.onOpen} />
                   : view.type === 'upcoming' ? <Grouped tasks={visible} rowProps={rowProps} />
                   : <TaskList tasks={visible} {...rowProps} />}
-                {!(project && layout === 'sheets') && !ws.loading && !visible.length && <Empty view={view.type} hasProjects={projects.length > 0} onNewProject={newProject} onAdd={() => addRef.current?.focus()} />}
+                {!(project && ['sheets', 'files'].includes(layout)) && !ws.loading && !visible.length && <Empty view={view.type} hasProjects={projects.length > 0} onNewProject={newProject} onAdd={() => addRef.current?.focus()} />}
               </>
             )}
           </motion.div>
