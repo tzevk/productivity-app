@@ -1126,3 +1126,12 @@ form.add::before, form.add::after { display: none !important; }
 .file-list a.grow { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-list a.grow:hover { text-decoration: underline; }
 .files-empty { display: flex; align-items: center; gap: 6px; }
+
+/* Collapsible sidebar sections */
+.section-head { padding-right: 4px; }
+.section-toggle { display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+.section-toggle:hover { color: var(--ink); }
+
+/* Filter dropdown */
+.filter-select { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.filter-select select { background: var(--raised); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; padding: 4px 6px; font-size: 12.5px; }

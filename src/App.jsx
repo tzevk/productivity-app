@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BookMarked, ListChecks, Sprout, UserRound, Mail, LockKeyhole, Eye, EyeOff, AlertCircle, CheckCircle2, Loader2, ArrowRight, Menu, Inbox as InboxIcon, FolderOpen } from 'lucide-react'
 import { Toaster, notify, ask as askToast, askText } from './toast'
-import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2, Paperclip } from 'lucide-react'
+import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2, Paperclip, ChevronDown, ChevronRight, Filter } from 'lucide-react'
 import { api, today, addDays, iso } from './lib'
 import { useWorkspace } from './store'
 import { Notes, Habits, HabitStrip, useHabits, QuoteCard, Daily } from './spaces'
@@ -146,6 +146,17 @@ function Workspace({ user, onLogout }) {
   const [q, setQ] = useState('')
   const [hideDone, setHideDone] = useState(true)
   const [menu, setMenu] = useState(false)
+  const [filter, setFilter] = useState({ status: 'any', priority: 'any' })
+  const [collapsed, setCollapsed] = useState(() => { try { return JSON.parse(localStorage.getItem('orbit:collapsed')) || {} } catch { return {} } })
+  useEffect(() => localStorage.setItem('orbit:collapsed', JSON.stringify(collapsed)), [collapsed])
+  const toggle = k => setCollapsed(c => ({ ...c, [k]: !c[k] }))
+  const section = (k, label, extra) => (
+    <div className="label row between section-head">
+      <button className="section-toggle" onClick={() => toggle(k)} aria-expanded={!collapsed[k]}>
+        {collapsed[k] ? <ChevronRight size={12} /> : <ChevronDown size={12} />}{label}
+      </button>{extra}
+    </div>
+  )
   const addRef = useRef(), searchRef = useRef()
   const byId = useMemo(() => Object.fromEntries([...projects, ...ws.shared.projects].map(p => [p.id, p])), [projects, ws.shared.projects])
 
@@ -179,8 +190,10 @@ function Workspace({ user, onLogout }) {
   if (view.type === 'upcoming') visible = open.filter(t => t.due && t.due > t0)
   if (project) visible = (project.shared ? ws.shared.tasks : tasks).filter(t => t.projectId === project.id)
   if (q) visible = visible.filter(t => `${t.title} ${t.tags?.join(' ')} ${t.notes}`.toLowerCase().includes(q.toLowerCase()))
+  if (filter.status !== 'any') visible = visible.filter(t => t.status === filter.status)
+  if (filter.priority !== 'any') visible = visible.filter(t => t.priority === filter.priority)
   const doneCount = visible.filter(t => t.status === 'done').length
-  if (hideDone && view.type !== 'today' && layout === 'list') visible = visible.filter(t => t.status !== 'done')
+  if (hideDone && filter.status === 'any' && view.type !== 'today' && layout === 'list') visible = visible.filter(t => t.status !== 'done')
   visible = sortTasks(visible)
 
   const newProject = async () => {
@@ -212,8 +225,10 @@ function Workspace({ user, onLogout }) {
     { key: 'a-new', label: 'New task', hint: 'N', icon: <Plus size={14} />, run: () => setTimeout(() => addRef.current?.focus(), 50) },
     { key: 'a-proj', label: 'New project', icon: <FolderKanban size={14} />, run: newProject },
     { key: 'a-lay', label: `Switch to ${layout === 'list' ? 'board' : 'list'}`, hint: 'B', icon: <Columns3 size={14} />, run: () => setLayout(layout === 'list' ? 'board' : 'list') },
-    ...projects.map(p => ({ key: p.id, label: p.name, hint: 'Project', icon: <span className="swatch" style={{ background: p.color }} />, run: () => setView({ type: 'project', id: p.id }) })),
-    ...open.map(t => ({ key: t.id, label: t.title, hint: byId[t.projectId]?.name, icon: <span className={`flag ${t.priority}`} />, run: () => setOpenId(t.id) })),
+    ...projects.map(p => ({ key: p.id, label: p.name, search: p.note, hint: 'Project', icon: <span className="swatch" style={{ background: p.color }} />, run: () => setView({ type: 'project', id: p.id }) })),
+    ...ws.shared.projects.map(p => ({ key: p.id, label: p.name, search: p.note, hint: `Shared by ${p.ownerName}`, icon: <span className="swatch" style={{ background: p.color }} />, run: () => setView({ type: 'project', id: p.id }) })),
+    ...tasks.map(t => ({ key: t.id, label: t.title, search: `${t.tags?.join(' ') || ''} ${t.notes || ''}`, hint: `${byId[t.projectId]?.name || ''}${t.status === 'done' ? ' · done' : ''}`, icon: <span className={`flag ${t.priority}`} />, run: () => setOpenId(t.id) })),
+    ...ws.shared.tasks.map(t => ({ key: t.id, label: t.title, search: `${t.tags?.join(' ') || ''} ${t.notes || ''}`, hint: `${byId[t.projectId]?.name || 'Shared'} · shared`, icon: <span className={`flag ${t.priority}`} />, run: () => setView({ type: 'project', id: t.projectId }) })),
   ]
 
   const nav = (type, label, Icon, count) => (
@@ -241,23 +256,14 @@ function Workspace({ user, onLogout }) {
         <div className="row between"><div className="brand"><BookMarked size={20} />Orbit</div>
           <button className="icon close-menu" aria-label="Close menu" onClick={() => setMenu(false)}><X size={17} /></button></div>
         <button className="search-btn" onClick={() => setPalette(true)}><Search size={13} />Search<span className="kbd"><Command size={10} />K</span></button>
-        <div className="label">Plan</div>
+        {section('plan', 'Plan')}
+        {!collapsed.plan && <>
         {nav('today', 'Today', Sun, counts.today)}
         {nav('upcoming', 'Upcoming', CalendarDays, counts.upcoming)}
         {nav('all', 'All tasks', Inbox, counts.all)}
-        <div className="label">Spaces</div>
-        {nav('notes', 'Notes', StickyNote)}
-        {nav('habits', 'Habits', Repeat)}
-        {nav('business', 'Business plans', Briefcase)}
-        {nav('journal', 'Journal', BookOpen)}
-        {nav('daily', 'Daily', Quote)}
-        {nav('library', 'Library', LibraryIcon)}
-        <div className="label">Review</div>
-        {nav('insights', 'Insights', BarChart3)}
-        {nav('people', 'People', Users)}
-        {user.role === 'superadmin' && nav('admin', 'Admin', Shield)}
-        <div className="label row between">Projects<button className="icon xs" onClick={newProject} title="New project"><Plus size={13} /></button></div>
-        <div className="projects">
+        </>}
+        {section('projects', 'Projects', <button className="icon xs" onClick={newProject} title="New project"><Plus size={13} /></button>)}
+        {!collapsed.projects && <div className="projects">
           {projects.map(p => {
             const pt = tasks.filter(t => t.projectId === p.id)
             return (
@@ -268,7 +274,9 @@ function Workspace({ user, onLogout }) {
               </button>
             )
           })}
-          {ws.shared.projects.length > 0 && <div className="label shared-label">Shared with me</div>}
+        </div>}
+        {ws.shared.projects.length > 0 && section('shared', 'Shared with me')}
+        {ws.shared.projects.length > 0 && !collapsed.shared && <div className="projects">
           {ws.shared.projects.map(p => {
             const pt = ws.shared.tasks.filter(t => t.projectId === p.id)
             return (
@@ -279,7 +287,22 @@ function Workspace({ user, onLogout }) {
               </button>
             )
           })}
-        </div>
+        </div>}
+        {section('spaces', 'Spaces')}
+        {!collapsed.spaces && <>
+        {nav('notes', 'Notes', StickyNote)}
+        {nav('habits', 'Habits', Repeat)}
+        {nav('business', 'Business plans', Briefcase)}
+        {nav('journal', 'Journal', BookOpen)}
+        {nav('daily', 'Daily', Quote)}
+        {nav('library', 'Library', LibraryIcon)}
+        </>}
+        {section('review', 'Review')}
+        {!collapsed.review && <>
+        {nav('insights', 'Insights', BarChart3)}
+        {nav('people', 'People', Users)}
+        {user.role === 'superadmin' && nav('admin', 'Admin', Shield)}
+        </>}
         <div className="me row between">
           <a className="ellipsis grow" href={`mailto:${user.email}`} title="Email address">{user.username || user.email}</a>
           <ThemeToggle />
@@ -335,6 +358,14 @@ function Workspace({ user, onLogout }) {
                   <div className="row gap8">
                     {layout === 'list' && view.type !== 'today' && doneCount > 0 &&
                       <button className="link small" onClick={() => setHideDone(h => !h)}>{hideDone ? `Show ${doneCount} done` : 'Hide done'}</button>}
+                    <label className="filter-select"><Filter size={13} />
+                      <select value={filter.status} onChange={e => setFilter(f => ({ ...f, status: e.target.value }))} aria-label="Filter by status">
+                        <option value="any">Any status</option><option value="todo">To do</option><option value="doing">In progress</option><option value="done">Done</option>
+                      </select>
+                      <select value={filter.priority} onChange={e => setFilter(f => ({ ...f, priority: e.target.value }))} aria-label="Filter by priority">
+                        <option value="any">Any priority</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                      </select>
+                    </label>
                     <label className="search"><Search size={13} /><input ref={searchRef} value={q} onChange={e => setQ(e.target.value)} placeholder="Filter  /" />{q && <X size={13} onClick={() => setQ('')} />}</label>
                   </div>
                 </div>

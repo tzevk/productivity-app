@@ -205,7 +205,7 @@ export function Palette({ open, onClose, items }) {
   const [q, setQ] = useState(''), [i, setI] = useState(0)
   const ref = useRef()
   useEffect(() => { if (open) { setQ(''); setI(0); setTimeout(() => ref.current?.focus(), 10) } }, [open])
-  const list = items.filter(x => x.label.toLowerCase().includes(q.toLowerCase())).slice(0, 9)
+  const list = items.filter(x => `${x.label} ${x.search || ''}`.toLowerCase().includes(q.toLowerCase())).slice(0, 12)
   const key = e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setI(v => Math.min(v + 1, list.length - 1)) }
     if (e.key === 'ArrowUp') { e.preventDefault(); setI(v => Math.max(v - 1, 0)) }
