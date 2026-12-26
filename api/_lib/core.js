@@ -20,6 +20,10 @@ export async function db() {
   return (await clientPromise).db(process.env.MONGODB_DB || 'orbit')
 }
 
+// Accounts that share the leads page and receive website enquiries.
+export const leadEmails = () => (process.env.LEAD_RECIPIENTS || 'tanviskadam80@gmail.com,rutuj@orbit.app')
+  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+
 export const oid = id => { try { return new ObjectId(String(id)) } catch { return null } }
 
 const secret = () => new TextEncoder().encode(process.env.JWT_SECRET)

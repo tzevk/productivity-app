@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BookMarked, ListChecks, Sprout, UserRound, Mail, LockKeyhole, Eye, EyeOff, AlertCircle, CheckCircle2, Loader2, ArrowRight, Menu, Inbox as InboxIcon, FolderOpen } from 'lucide-react'
 import { Toaster, notify, ask as askToast, askText } from './toast'
-import { Sun, CalendarDays, CalendarRange, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2, Paperclip, ChevronDown, ChevronRight, Filter } from 'lucide-react'
+import { Sun, CalendarDays, CalendarRange, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2, Paperclip, ChevronDown, ChevronRight, Filter, Contact } from 'lucide-react'
 import { api, today, addDays, iso, local } from './lib'
 import { useWorkspace, useCalendars } from './store'
 import { Notes, Habits, HabitStrip, useHabits, QuoteCard, Daily } from './spaces'
@@ -11,6 +11,7 @@ import { CalendarView } from './calendar'
 import { Journal } from './journal'
 import { People, ShareButton } from './people'
 import { Pomodoro, ArtBackdrop, TodayHero } from './pomodoro'
+import { Leads, useLeads } from './leads'
 import { Library, BookOfDay } from './library'
 import { QUOTES, quoteIndex } from './quotes'
 import { ExportMenu } from './ExportMenu'
@@ -115,6 +116,7 @@ const EPIGRAPHS = {
   journal: 'A page for today. Nothing more is asked of you.',
   insights: 'A look back at the road, kindly.',
   people: 'The few you let into the margins of your notebook.',
+  leads: 'Every enquiry, and what the team is saying about it.',
   library: 'Books that have kept people company for centuries.',
   admin: 'The keys to the house.',
   daily: 'A line to carry with you through the day.',
@@ -143,6 +145,7 @@ function Workspace({ user, onLogout }) {
   const { projects, tasks } = ws
   const [view, setView] = useState({ type: 'today' })
   const cal = useCalendars(view.type === 'calendar')
+  const leads = useLeads(!!user.leads, view.type === 'leads')
   const [layout, setLayout] = useState(() => localStorage.getItem('orbit:layout') || 'list')
   const [openId, setOpenId] = useState(null)
   const [palette, setPalette] = useState(false)
@@ -218,6 +221,7 @@ function Workspace({ user, onLogout }) {
     { key: 'v-up', label: 'Upcoming', hint: 'U', icon: <CalendarDays size={14} />, run: () => setView({ type: 'upcoming' }) },
     { key: 'v-cal', label: 'Calendar', hint: 'C', icon: <CalendarRange size={14} />, run: () => setView({ type: 'calendar' }) },
     { key: 'v-all', label: 'All tasks', icon: <Inbox size={14} />, run: () => setView({ type: 'all' }) },
+    ...(user.leads ? [{ key: 'v-leads', label: 'Leads', icon: <Contact size={14} />, run: () => setView({ type: 'leads' }) }] : []),
     { key: 'v-pomo', label: 'Pomodoro', icon: <Timer size={14} />, run: () => setView({ type: 'pomodoro' }) },
     { key: 'v-notes', label: 'Notes', icon: <StickyNote size={14} />, run: () => setView({ type: 'notes' }) },
     { key: 'v-hab', label: 'Habits', icon: <Repeat size={14} />, run: () => setView({ type: 'habits' }) },
@@ -243,10 +247,10 @@ function Workspace({ user, onLogout }) {
   )
   const hour = new Date().getHours()
   const pageName = project ? project.name : { today: 'Today', upcoming: 'Upcoming', calendar: 'Calendar', all: 'All tasks', insights: 'Insights', admin: 'Admin', notes: 'Notes',
-    habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily quote', people: 'People', pomodoro: 'Pomodoro', library: 'Library' }[view.type]
+    habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily quote', people: 'People', pomodoro: 'Pomodoro', library: 'Library', leads: 'Leads' }[view.type]
   useEffect(() => { document.title = `${pageName || 'Orbit'} | Orbit` }, [pageName])
   const title = project ? project.name : { today: `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user.name.split(' ')[0]}`,
-    upcoming: 'Upcoming', calendar: 'Calendar', all: 'All tasks', insights: 'Insights', admin: 'Admin', people: 'People and sharing', pomodoro: '', library: 'Library', notes: 'Notes', habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily' }[view.type]
+    upcoming: 'Upcoming', calendar: 'Calendar', all: 'All tasks', insights: 'Insights', admin: 'Admin', people: 'People and sharing', pomodoro: '', leads: 'Leads', library: 'Library', notes: 'Notes', habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily' }[view.type]
 
   return (
     <div className="app">
@@ -267,6 +271,7 @@ function Workspace({ user, onLogout }) {
         {nav('upcoming', 'Upcoming', CalendarDays, counts.upcoming)}
         {nav('calendar', 'Calendar', CalendarRange)}
         {nav('all', 'All tasks', Inbox, counts.all)}
+        {user.leads && nav('leads', 'Leads', Contact, leads.unread)}
         </>}
         {section('projects', 'Projects', <button className="icon xs" onClick={newProject} title="New project"><Plus size={13} /></button>)}
         {!collapsed.projects && <div className="projects">
@@ -343,12 +348,12 @@ function Workspace({ user, onLogout }) {
               )}
               {view.type === 'calendar' && cal.sharedWith && <ShareButton project={{ name: 'My calendar', sharedWith: cal.sharedWith }} noun="calendar" onSave={cal.share}
                 hint="They see every dated task: its title, time, status, priority and project name. Notes, tags and checklists stay private." />}
-              <ExportMenu view={view} tasks={tasks} projects={projects} byId={byId} />
+              <ExportMenu view={view} tasks={tasks} projects={projects} byId={byId} leads={leads} />
               </div>
             </header>}
 
             {view.type === 'calendar' ? (ws.loading ? <Skeleton /> : <CalendarView tasks={tasks} projects={projects} rowProps={rowProps} onAdd={ws.addTask} inputRef={addRef} shared={ws.shared} calendars={cal.calendars} />)
-              : view.type === 'admin' ? <Admin me={user} /> : view.type === 'people' ? <People onChange={ws.reload} /> : view.type === 'pomodoro' ? <Pomodoro tasks={tasks} /> : view.type === 'library' ? <Library /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
+              : view.type === 'leads' ? <Leads store={leads} me={user} /> : view.type === 'admin' ? <Admin me={user} /> : view.type === 'people' ? <People onChange={ws.reload} /> : view.type === 'pomodoro' ? <Pomodoro tasks={tasks} /> : view.type === 'library' ? <Library /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
               : view.type === 'business' ? <Plans /> : view.type === 'daily' ? <Daily /> : view.type === 'journal' ? <Journal /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
               <>
                 {view.type === 'today' && <>

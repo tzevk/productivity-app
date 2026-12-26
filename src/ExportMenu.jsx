@@ -4,6 +4,7 @@ import { Download, FileText, Sheet, FileType, FileCode2, Braces, Printer, Loader
 import { api, today, iso, addDays } from './lib'
 import { notify } from './toast'
 import { FORMATS, exportDoc } from './export'
+import { LEAD_STATUS } from './leads'
 import { QUOTES, quoteIndex, AFFIRMATIONS, affirmationIndex } from './quotes'
 
 const ICONS = { docx: FileText, xlsx: Sheet, pdf: Printer, csv: FileType, md: FileCode2, json: Braces }
@@ -18,7 +19,7 @@ const PLAN_LABELS = { vision: 'Vision', mission: 'Mission', uvp: 'Unique value p
   milestones: 'Milestones', risks: 'Risks', team: 'People and partners', reflection: 'Reflection' }
 
 // Builds the document for whichever page is open.
-async function build({ view, tasks, projects, byId }) {
+async function build({ view, tasks, projects, byId, leads }) {
   const t0 = today(), sub = `Exported ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`
   switch (view.type) {
     case 'project': {
@@ -38,6 +39,14 @@ async function build({ view, tasks, projects, byId }) {
         }) } },
         { heading: 'Completed per day', table: { columns: ['Date', 'Completed'], rows: days.map(d => [d, tasks.filter(t => t.completedAt && iso(t.completedAt) === d).length]) } },
       ] }
+    }
+    case 'leads': {
+      const owner = Object.fromEntries(leads.team.map(u => [u.id, u.name]))
+      // A leading = + - or @ would run as a formula when a spreadsheet opens a stranger's text.
+      const safe = v => (/^[=+\-@\t\r]/.test(v || '') ? `'${v}` : v)
+      return { title: 'Leads', subtitle: sub, sections: [{ table: { columns: ['Received', 'Name', 'Company', 'Email', 'Phone', 'Product', 'Interested in', 'Message', 'Status', 'Owner', 'Follow-up', 'Last message'],
+        rows: (leads.leads || []).map(l => [iso(l.createdAt), ...[l.name, l.company, l.email, l.phone, l.product, l.interest, l.message].map(safe), LEAD_STATUS[l.status], owner[l.ownerId] || '', l.followUp || '',
+          safe(l.lastComment ? `${l.lastComment.name}: ${l.lastComment.text}` : '')]) } }] }
     }
     case 'notes': {
       const notes = (await api('notes')).filter(n => !n.shared)

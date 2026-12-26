@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs'
-import { db, handler, setSession, clearSession, userId } from './_lib/core.js'
+import { db, handler, setSession, clearSession, userId, leadEmails } from './_lib/core.js'
 
 const COLORS = ['#163d7a', '#9a3149', '#c9a24a', '#4a6fb5', '#3a7a48', '#6b4f9e', '#2c5aa0', '#7a5b3a']
 
@@ -11,7 +11,7 @@ export default handler(async (req, res) => {
   if (req.method === 'GET' && action === 'me') {
     const uid = await userId(req)
     const u = uid && await users.findOne({ _id: uid }, { projection: { password: 0 } })
-    return res.json({ user: u && !u.disabled ? { id: String(u._id), name: u.name, email: u.email, username: u.username || null, role: u.role || 'user' } : null })
+    return res.json({ user: u && !u.disabled ? { id: String(u._id), name: u.name, email: u.email, username: u.username || null, role: u.role || 'user', leads: leadEmails().includes(u.email) } : null })
   }
   if (req.method !== 'POST') return res.status(405).end()
 
@@ -41,7 +41,7 @@ export default handler(async (req, res) => {
     ].map((title, i) => ({ userId: insertedId, projectId: pid, title, status: 'todo', priority: i === 1 ? 'high' : 'medium',
       tags: [], due: i < 2 ? today : null, notes: '', subtasks: [], order: i, createdAt: new Date(), updatedAt: new Date() })))
     await setSession(res, insertedId)
-    return res.json({ user: { id: String(insertedId), name, email, role: 'user' } })
+    return res.json({ user: { id: String(insertedId), name, email, role: 'user', leads: leadEmails().includes(email) } })
   }
 
   if (action === 'login') {
@@ -50,7 +50,7 @@ export default handler(async (req, res) => {
     if (u.disabled) return res.status(403).json({ error: 'This account has been paused. Please contact the administrator.' })
     await users.updateOne({ _id: u._id }, { $set: { lastLoginAt: new Date() } })
     await setSession(res, u._id)
-    return res.json({ user: { id: String(u._id), name: u.name, email: u.email, username: u.username || null, role: u.role || 'user' } })
+    return res.json({ user: { id: String(u._id), name: u.name, email: u.email, username: u.username || null, role: u.role || 'user', leads: leadEmails().includes(u.email) } })
   }
   res.status(400).json({ error: 'Unknown action' })
 }, { auth: false })
