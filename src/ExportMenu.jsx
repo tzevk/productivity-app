@@ -9,8 +9,8 @@ import { QUOTES, quoteIndex, AFFIRMATIONS, affirmationIndex } from './quotes'
 const ICONS = { docx: FileText, xlsx: Sheet, pdf: Printer, csv: FileType, md: FileCode2, json: Braces }
 const STATUS = { todo: 'To do', doing: 'In progress', done: 'Done' }
 const taskTable = (ts, byId) => ({
-  columns: ['Task', 'Project', 'Status', 'Priority', 'Due', 'Tags', 'Checklist', 'Notes'],
-  rows: ts.map(t => [t.title, byId[t.projectId]?.name, STATUS[t.status], t.priority, t.due || '', t.tags,
+  columns: ['Task', 'Project', 'Status', 'Priority', 'Due', 'Time', 'Tags', 'Checklist', 'Notes'],
+  rows: ts.map(t => [t.title, byId[t.projectId]?.name, STATUS[t.status], t.priority, t.due || '', t.time || '', t.tags,
     (t.subtasks || []).map(s => `${s.done ? '[x]' : '[ ]'} ${s.title}`).join('; '), t.notes]),
 })
 const PLAN_LABELS = { vision: 'Vision', mission: 'Mission', uvp: 'Unique value proposition', customer: 'Ideal customer', problem: 'Problem', solution: 'Solution', offer: 'Offer and pricing',
@@ -27,7 +27,7 @@ async function build({ view, tasks, projects, byId }) {
     }
     case 'today': return { title: 'Today', subtitle: sub, sections: [{ table: taskTable(tasks.filter(t => (t.due && t.due <= t0 && t.status !== 'done') || t.status === 'doing'), byId) }] }
     case 'upcoming': return { title: 'Upcoming', subtitle: sub, sections: [{ table: taskTable(tasks.filter(t => t.status !== 'done' && t.due > t0).sort((a, b) => a.due.localeCompare(b.due)), byId) }] }
-    case 'calendar': return { title: 'Calendar', subtitle: sub, sections: [{ table: taskTable(tasks.filter(t => t.due).sort((a, b) => a.due.localeCompare(b.due)), byId) }] }
+    case 'calendar': return { title: 'Calendar', subtitle: sub, sections: [{ table: taskTable(tasks.filter(t => t.due).sort((a, b) => a.due.localeCompare(b.due) || (a.time || '99').localeCompare(b.time || '99')), byId) }] }
     case 'all': return { title: 'All tasks', subtitle: sub, sections: projects.map(p => ({ heading: p.name, table: taskTable(tasks.filter(t => t.projectId === p.id), byId) })) }
     case 'insights': {
       const days = [...Array(14)].map((_, i) => addDays(i - 13))

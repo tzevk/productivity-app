@@ -24,23 +24,25 @@ export function Ring({ value, color, size = 36, stroke = 3 }) {
   )
 }
 
-export function QuickAdd({ projects, defaultProjectId, defaultDue, onAdd, inputRef }) {
-  const [text, setText] = useState('')
+export function QuickAdd({ projects, defaultProjectId, defaultDue, onAdd, inputRef, pickTime }) {
+  const [text, setText] = useState(''), [picked, setPicked] = useState('')
   const parsed = useMemo(() => parseQuick(text, projects), [text, projects])
+  const time = parsed.time || picked || null, day = parsed.due || defaultDue || (time ? today() : null)
   const target = projects.find(p => p.id === (parsed.projectId || defaultProjectId)) || projects[0]
   const submit = e => {
     e.preventDefault()
     if (!parsed.title || !target) return
     onAdd({ title: parsed.title, projectId: target.id, priority: parsed.priority || 'medium',
-      due: parsed.due || defaultDue || null, tags: parsed.tags })
-    setText('')
+      due: day, time, tags: parsed.tags })
+    setText(''); setPicked('')
   }
-  const due = dueLabel(parsed.due || defaultDue)
+  const due = dueLabel(day, time)
   return (
     <form className="add" onSubmit={submit}>
       <Plus size={16} className="muted" />
       <input ref={inputRef} value={text} onChange={e => setText(e.target.value)}
-        placeholder={projects.length ? 'Add a task. Try: Send invoice friday !high #billing' : 'Create a project to start adding tasks'} aria-label="Add a task" disabled={!projects.length} />
+        placeholder={projects.length ? 'Add a task. Try: Send invoice friday 5pm !high #billing' : 'Create a project to start adding tasks'} aria-label="Add a task" disabled={!projects.length} />
+      {pickTime && <input type="time" className="add-time" value={parsed.time || picked} onChange={e => setPicked(e.target.value)} aria-label="Time, optional" title="Time, optional" />}
       <AnimatePresence>
         {text && (
           <motion.div className="chips" initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
@@ -57,7 +59,7 @@ export function QuickAdd({ projects, defaultProjectId, defaultDue, onAdd, inputR
 
 export function TaskRow({ task, project, onUpdate, onDelete, onOpen, showProject }) {
   const S = STATUSES.find(s => s.id === task.status)
-  const due = task.status !== 'done' && dueLabel(task.due)
+  const due = task.status !== 'done' && dueLabel(task.due, task.time)
   const subDone = task.subtasks?.filter(s => s.done).length
   return (
     <motion.div layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
@@ -100,7 +102,7 @@ export function Board({ tasks, projectsById, onUpdate, onOpen }) {
             <div className="col-head"><s.icon size={13} />{s.label}<i>{col.length}</i></div>
             <AnimatePresence>
               {col.map(t => {
-                const due = t.status !== 'done' && dueLabel(t.due), p = projectsById[t.projectId]
+                const due = t.status !== 'done' && dueLabel(t.due, t.time), p = projectsById[t.projectId]
                 return (
                   <motion.div key={t.id} layout layoutId={`b-${t.id}`} className="bcard" draggable
                     onDragStart={e => e.dataTransfer.setData('id', t.id)} onClick={() => onOpen(t.id)}
@@ -161,6 +163,10 @@ export function Drawer({ task, projects, onUpdate, onDelete, onClose }) {
           </label>
           <label>Due
             <input type="date" value={task.due || ''} onChange={e => set({ due: e.target.value || null })} />
+          </label>
+          <label>Time
+            <input type="time" defaultValue={task.time || ''} key={`c${task.id}${task.time}`}
+              onBlur={e => { const time = e.target.value || null; if (time !== (task.time || null)) set(time && !task.due ? { time, due: today() } : { time }) }} />
           </label>
           <label>Tags
             <input defaultValue={(task.tags || []).join(', ')} key={`g${task.id}`} placeholder="Separate with commas"

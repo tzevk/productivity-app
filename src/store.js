@@ -2,6 +2,19 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from './lib'
 import { notify } from './toast'
 
+// Who can see my calendar, and the calendars other people share with me. `sharedWith` is null until loaded.
+export function useCalendars(active) {
+  const [state, setState] = useState({ sharedWith: null, calendars: [] })
+  useEffect(() => {
+    if (active) api('tasks?action=calendar').then(setState).catch(e => notify('Could not load shared calendars', 'error', e.message))
+  }, [active])
+  const share = async ids => {
+    const { sharedWith } = await api('tasks?action=calendar', { method: 'PATCH', body: { sharedWith: ids } })
+    setState(s => ({ ...s, sharedWith }))
+  }
+  return { ...state, share }
+}
+
 // All data for the signed-in user, with optimistic updates.
 export function useWorkspace(user) {
   const [projects, setProjects] = useState([])
@@ -27,6 +40,7 @@ export function useWorkspace(user) {
     catch (e) { fail(e, () => setTasks(t => t.filter(x => x.id !== temp.id))) }
   }
   const updateTask = async (id, patch) => {
+    if (patch.due === null) patch = { ...patch, time: null }
     const before = tasks.find(t => t.id === id)
     const extra = patch.status === 'done' ? { completedAt: new Date().toISOString() } : patch.status ? { completedAt: null } : {}
     setTasks(t => t.map(x => (x.id === id ? { ...x, ...patch, ...extra } : x)))

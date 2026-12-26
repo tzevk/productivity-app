@@ -4,7 +4,7 @@ import { BookMarked, ListChecks, Sprout, UserRound, Mail, LockKeyhole, Eye, EyeO
 import { Toaster, notify, ask as askToast, askText } from './toast'
 import { Sun, CalendarDays, CalendarRange, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2, Paperclip, ChevronDown, ChevronRight, Filter } from 'lucide-react'
 import { api, today, addDays, iso, local } from './lib'
-import { useWorkspace } from './store'
+import { useWorkspace, useCalendars } from './store'
 import { Notes, Habits, HabitStrip, useHabits, QuoteCard, Daily } from './spaces'
 import { Plans } from './plans'
 import { CalendarView } from './calendar'
@@ -22,7 +22,7 @@ export const COLORS = ['#163d7a', '#9a3149', '#c9a24a', '#4a6fb5', '#3a7a48', '#
 const pct = ts => (ts.length ? Math.round((ts.filter(t => t.status === 'done').length / ts.length) * 100) : 0)
 const sortTasks = ts => [...ts].sort((a, b) =>
   ({ doing: 0, todo: 1, done: 2 })[a.status] - ({ doing: 0, todo: 1, done: 2 })[b.status] ||
-  (a.due || '9999').localeCompare(b.due || '9999') || PRIO_RANK[a.priority] - PRIO_RANK[b.priority])
+  (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '99').localeCompare(b.time || '99') || PRIO_RANK[a.priority] - PRIO_RANK[b.priority])
 
 export default function App() {
   const [user, setUser] = useState(undefined)
@@ -142,6 +142,7 @@ function Workspace({ user, onLogout }) {
   const habits = useHabits()
   const { projects, tasks } = ws
   const [view, setView] = useState({ type: 'today' })
+  const cal = useCalendars(view.type === 'calendar')
   const [layout, setLayout] = useState(() => localStorage.getItem('orbit:layout') || 'list')
   const [openId, setOpenId] = useState(null)
   const [palette, setPalette] = useState(false)
@@ -340,11 +341,13 @@ function Workspace({ user, onLogout }) {
                   <button className="icon danger" title="Delete project" onClick={async () => (await askToast(`Delete "${project.name}"?`, { detail: 'All of its tasks go with it.' })) && (ws.deleteProject(project.id).then(() => notify('Project deleted', 'success', project.name)).catch(e => notify('Could not delete the project', 'error', e.message)), setView({ type: 'today' }))}><Trash2 size={15} /></button>
                 </div>
               )}
+              {view.type === 'calendar' && cal.sharedWith && <ShareButton project={{ name: 'My calendar', sharedWith: cal.sharedWith }} noun="calendar" onSave={cal.share}
+                hint="They see every dated task: its title, time, status, priority and project name. Notes, tags and checklists stay private." />}
               <ExportMenu view={view} tasks={tasks} projects={projects} byId={byId} />
               </div>
             </header>}
 
-            {view.type === 'calendar' ? (ws.loading ? <Skeleton /> : <CalendarView tasks={tasks} projects={projects} rowProps={rowProps} onAdd={ws.addTask} inputRef={addRef} />)
+            {view.type === 'calendar' ? (ws.loading ? <Skeleton /> : <CalendarView tasks={tasks} projects={projects} rowProps={rowProps} onAdd={ws.addTask} inputRef={addRef} shared={ws.shared} calendars={cal.calendars} />)
               : view.type === 'admin' ? <Admin me={user} /> : view.type === 'people' ? <People onChange={ws.reload} /> : view.type === 'pomodoro' ? <Pomodoro tasks={tasks} /> : view.type === 'library' ? <Library /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
               : view.type === 'business' ? <Plans /> : view.type === 'daily' ? <Daily /> : view.type === 'journal' ? <Journal /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
               <>

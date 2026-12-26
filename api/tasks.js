@@ -1,6 +1,7 @@
 import { db, handler, oid, clean, out } from './_lib/core.js'
+import { connectedIds } from './connections.js'
 
-const FIELDS = ['title', 'notes', 'status', 'priority', 'tags', 'due', 'subtasks', 'order', 'projectId']
+const FIELDS = ['title', 'notes', 'status', 'priority', 'tags', 'due', 'time', 'subtasks', 'order', 'projectId']
 const STATUS = ['todo', 'doing', 'done'], PRIO = ['high', 'medium', 'low']
 
 function normalize(body) {
@@ -11,14 +12,48 @@ function normalize(body) {
   if ('subtasks' in d) d.subtasks = (Array.isArray(d.subtasks) ? d.subtasks : [])
     .slice(0, 50).map(s => ({ id: String(s.id), title: String(s.title).slice(0, 300), done: !!s.done }))
   if ('due' in d && d.due && !/^\d{4}-\d{2}-\d{2}$/.test(d.due)) d.due = null
+  if ('time' in d && !/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time)) d.time = null
+  if ('due' in d && !d.due) d.time = null // a time needs a day
   if ('title' in d) d.title = String(d.title).slice(0, 500)
   if ('notes' in d) d.notes = String(d.notes).slice(0, 10000)
   if ('projectId' in d) d.projectId = oid(d.projectId)
   return d
 }
 
+// Calendars shared read-only between connected people. Only what a calendar shows is sent: never notes, tags or checklists.
+async function calendar(req, res, uid, d) {
+  const users = d.collection('users')
+  if (req.method === 'GET') {
+    const [me, owners] = await Promise.all([
+      users.findOne({ _id: uid }, { projection: { calendarSharedWith: 1 } }),
+      users.find({ calendarSharedWith: uid, disabled: { $ne: true } }, { projection: { name: 1 } }).sort({ name: 1 }).toArray(),
+    ])
+    const ids = owners.map(u => u._id)
+    const [tasks, projects] = ids.length ? await Promise.all([
+      d.collection('tasks').find({ userId: { $in: ids }, due: { $type: 'string' } },
+        { projection: { userId: 1, projectId: 1, title: 1, due: 1, time: 1, status: 1, priority: 1 } }).sort({ due: -1 }).limit(5000).toArray(),
+      d.collection('projects').find({ userId: { $in: ids } }, { projection: { name: 1 } }).toArray(),
+    ]) : [[], []]
+    const names = Object.fromEntries(projects.map(p => [String(p._id), p.name]))
+    return res.json({
+      sharedWith: (me?.calendarSharedWith || []).map(String),
+      calendars: owners.map(u => ({ id: String(u._id), name: u.name,
+        tasks: tasks.filter(t => String(t.userId) === String(u._id)).map(t => ({ id: String(t._id), title: t.title, due: t.due, time: t.time || null,
+          status: t.status, priority: t.priority, project: names[String(t.projectId)] || '' })) })),
+    })
+  }
+  if (req.method === 'PATCH' && Array.isArray(req.body?.sharedWith)) {
+    const allowed = await connectedIds(d, uid)
+    const ids = [...new Set(req.body.sharedWith.map(String))].filter(x => allowed.includes(x))
+    await users.updateOne({ _id: uid }, { $set: { calendarSharedWith: ids.map(oid) } })
+    return res.json({ sharedWith: ids })
+  }
+  res.status(405).end()
+}
+
 export default handler(async (req, res, uid) => {
   const d = await db()
+  if (req.query.action === 'calendar') return calendar(req, res, uid, d)
   const col = d.collection('tasks')
   const id = req.query.id && oid(req.query.id)
 

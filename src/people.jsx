@@ -48,7 +48,7 @@ export function People({ onChange }) {
   )
   return (
     <div className="people">
-      <p className="lede">Connect with someone, then choose which projects they can read. Nothing is shared until you tick it on a project's Share menu.</p>
+      <p className="lede">Connect with someone, then choose which projects, plans or calendar they can read. Nothing is shared until you tick their name in a Share menu.</p>
       <form className="block connect" onSubmit={send}>
         <UserPlus size={17} />
         <input value={who} onChange={e => setWho(e.target.value)} placeholder="Their username or email" aria-label="Username or email" />
@@ -68,7 +68,7 @@ export function People({ onChange }) {
   )
 }
 
-export function ShareButton({ project, onSave, noun = 'project' }) {
+export function ShareButton({ project, onSave, noun = 'project', hint }) {
   const [open, setOpen] = useState(false), [list] = useConnections(), ref = useRef()
   useEffect(() => {
     if (!open) return
@@ -79,7 +79,8 @@ export function ShareButton({ project, onSave, noun = 'project' }) {
   const ids = project.sharedWith || []
   const toggle = async c => {
     const on = ids.includes(c.person.id)
-    await onSave(on ? ids.filter(x => x !== c.person.id) : [...ids, c.person.id])
+    try { await onSave(on ? ids.filter(x => x !== c.person.id) : [...ids, c.person.id]) }
+    catch (e) { return notify('Could not change sharing', 'error', e.message) }
     notify(on ? `Stopped sharing with ${c.person.name}` : `Shared with ${c.person.name}`, 'success', on ? '' : `They can now read this ${noun}.`)
   }
   return (
@@ -93,6 +94,7 @@ export function ShareButton({ project, onSave, noun = 'project' }) {
               <label key={c.id} className="share-opt"><input type="checkbox" checked={ids.includes(c.person.id)} onChange={() => toggle(c)} />
                 <span className="avatar sm">{c.person.name[0].toUpperCase()}</span><span className="grow">{c.person.name}</span></label>
             ))}
+          {hint && <p className="muted small share-hint">{hint}</p>}
         </motion.div>
       )}</AnimatePresence>
     </div>

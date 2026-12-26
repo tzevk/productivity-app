@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Plus, Check, CalendarDays, Columns3, Inbox, History } from 'lucide-react'
-import { iso, today, addDays, local } from './lib'
+import { ChevronLeft, ChevronRight, Plus, Check, CalendarDays, Columns3, Inbox, History, Users } from 'lucide-react'
+import { iso, today, addDays, local, clock } from './lib'
+import { notify } from './toast'
 import { QuickAdd, Ring, PRIO_RANK } from './components'
 
 const MAX = 3
+const PEOPLE = ['#6b4f9e', '#2f7f86', '#b0643a', '#8a4b6d', '#5d7a2e'] // one per calendar shared with me
 const say = (d, opts) => local(d).toLocaleDateString(undefined, opts)
 const long = d => say(d, { weekday: 'long', day: 'numeric', month: 'long' })
 const monday = d => addDays(-((local(d).getDay() + 6) % 7), local(d))
 const isDone = t => t.status === 'done'
-const order = (a, b) => isDone(a) - isDone(b) || PRIO_RANK[a.priority] - PRIO_RANK[b.priority]
-const drag = t => ({ draggable: true, onDragStart: e => { e.dataTransfer.setData('id', t.id); e.dataTransfer.effectAllowed = 'move' } })
+const order = (a, b) => isDone(a) - isDone(b) || (a.time || '99').localeCompare(b.time || '99') || PRIO_RANK[a.priority] - PRIO_RANK[b.priority]
+const drag = t => (t.readOnly ? {} : { draggable: true, onDragStart: e => { e.dataTransfer.setData('id', t.id); e.dataTransfer.effectAllowed = 'move' } })
 
 // A planner: the month or week on the left, the chosen day's page on the right.
+// Tasks other people share with me appear too, read-only.
 // Drag a task to a day to schedule it, or to the "Someday" tray to clear its date.
-export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef }) {
+export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef, shared, calendars }) {
   const t0 = today()
   const [day, setDay] = useState(t0)
   const [mode, setMode] = useState(() => (localStorage.getItem('orbit:calendar') === 'week' ? 'week' : 'month'))
@@ -27,8 +30,17 @@ export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef }) {
   // Arrow keys can cross into another month, which redraws the grid, so focus follows the chosen day.
   useEffect(() => { if (refocus.current) { refocus.current = false; grid.current?.querySelector('.cal-day.on .cal-num')?.focus() } }, [day])
 
-  const { projectsById: byId, onUpdate, onOpen } = rowProps
-  const color = t => byId[t.projectId]?.color || 'var(--accent)'
+  const { projectsById: byId, onUpdate } = rowProps
+  // Everything on the calendar belongs to a layer that can be hidden: a project of mine, one shared with me, or a person's calendar.
+  const people = calendars.map((c, i) => ({ ...c, id: `person:${c.id}`, color: PEOPLE[i % PEOPLE.length] }))
+  const viaProject = new Set(shared.tasks.map(t => t.id)) // someone may share both their calendar and a project in it
+  const others = [
+    ...shared.tasks.map(t => ({ ...t, readOnly: true, layer: t.projectId, from: byId[t.projectId]?.ownerName, project: byId[t.projectId]?.name })),
+    ...people.flatMap(c => c.tasks.filter(t => !viaProject.has(t.id)).map(t => ({ ...t, readOnly: true, layer: c.id, from: c.name, color: c.color }))),
+  ]
+  const layers = [...projects, ...shared.projects.map(p => ({ ...p, from: p.ownerName })), ...people.map(c => ({ ...c, from: c.name }))]
+  const color = t => t.color || byId[t.projectId]?.color || 'var(--accent)'
+  const onOpen = t => (t.readOnly ? notify('This task is view only', 'info', `${t.from} shared it with you. Only they can change it.`) : rowProps.onOpen(t.id))
   const month = day.slice(0, 7), first = local(`${month}-01`)
   const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
   const start = monday(mode === 'week' ? day : `${month}-01`)
@@ -37,13 +49,14 @@ export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef }) {
 
   const shown = tasks.filter(t => !hidden.includes(t.projectId))
   const byDay = {}
-  shown.forEach(t => { if (t.due) (byDay[t.due] ||= []).push(t) })
+  const seen = others.filter(t => !hidden.includes(t.layer))
+  ;[...shown, ...seen].forEach(t => { if (t.due) (byDay[t.due] ||= []).push(t) })
   Object.values(byDay).forEach(ts => ts.sort(order))
   const someday = shown.filter(t => !t.due && !isDone(t)).sort(order)
   const overdue = shown.filter(t => t.due && t.due < t0 && !isDone(t))
-  const span = (mode === 'week' ? days : days.filter(d => d.startsWith(month))).flatMap(d => byDay[d] || [])
+  const span = (mode === 'week' ? days : days.filter(d => d.startsWith(month))).flatMap(d => byDay[d] || []).filter(t => !t.readOnly)
   const spanDone = span.filter(isDone).length
-  const list = byDay[day] || [], listDone = list.filter(isDone).length
+  const list = byDay[day] || [], mine = list.filter(t => !t.readOnly), listDone = mine.filter(isDone).length
 
   const pick = d => { if (d !== day) setDir(d > day ? 1 : -1); setDay(d) }
   const step = n => {
@@ -67,16 +80,16 @@ export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef }) {
   })
   const add = data => { setHidden(h => h.filter(id => id !== data.projectId)); onAdd(data) }
   const toggle = id => setHidden(h => (h.includes(id) ? h.filter(x => x !== id) : [...h, id]))
-  const tick = t => (
+  const tick = t => t.readOnly ? <Users className="cal-from" size={13} style={{ color: color(t) }} aria-label={`Shared by ${t.from}`} /> : (
     <button className={`check sm ${isDone(t) ? 'done' : ''}`} style={{ '--c': color(t) }} aria-label={`${isDone(t) ? 'Reopen' : 'Complete'} ${t.title}`}
       onClick={e => { e.stopPropagation(); onUpdate(t.id, { status: isDone(t) ? 'todo' : 'done' }) }}>{isDone(t) && <Check size={10} strokeWidth={3} />}</button>
   )
   const row = t => (
-    <li key={t.id} className={`cal-row ${isDone(t) ? 'done' : ''}`} {...drag(t)} onDragEnd={() => setOver(null)}>
+    <li key={t.id} className={`cal-row ${isDone(t) ? 'done' : ''} ${t.readOnly ? 'theirs' : ''}`} {...drag(t)} onDragEnd={() => setOver(null)}>
       {tick(t)}
-      <button className="cal-row-text" onClick={() => onOpen(t.id)}>
+      <button className="cal-row-text" onClick={() => onOpen(t)}>
         <span>{t.title}</span>
-        <small><i className="swatch" style={{ background: color(t) }} />{byId[t.projectId]?.name}{t.subtasks?.length > 0 && ` · ${t.subtasks.filter(s => s.done).length}/${t.subtasks.length} steps`}</small>
+        <small>{t.time && <b>{clock(t.time)}</b>}<i className="swatch" style={{ background: color(t) }} />{t.readOnly ? [t.from, t.project].filter(Boolean).join(' · ') : byId[t.projectId]?.name}{t.subtasks?.length > 0 && ` · ${t.subtasks.filter(s => s.done).length}/${t.subtasks.length} steps`}</small>
       </button>
       <span className={`flag ${t.priority}`} title={`${t.priority} priority`} />
     </li>
@@ -104,9 +117,9 @@ export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef }) {
         </div>
         <div className="cal-progress" aria-hidden><span style={{ width: `${span.length ? (spanDone / span.length) * 100 : 0}%` }} /></div>
 
-        {projects.length > 1 && <div className="cal-filters" role="group" aria-label="Show projects">
-          {projects.map(p => (
-            <button key={p.id} aria-pressed={!hidden.includes(p.id)} style={{ '--c': p.color }} onClick={() => toggle(p.id)}><i />{p.name}</button>
+        {layers.length > 1 && <div className="cal-filters" role="group" aria-label="Show projects and shared calendars">
+          {layers.map(p => (
+            <button key={p.id} aria-pressed={!hidden.includes(p.id)} style={{ '--c': p.color }} title={p.from && `Shared by ${p.from}`} onClick={() => toggle(p.id)}>{p.from ? <Users size={12} /> : <i />}{p.name}</button>
           ))}
           {hidden.length > 0 && <button className="cal-all" onClick={() => setHidden([])}>Show all</button>}
         </div>}
@@ -117,7 +130,7 @@ export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef }) {
           </div>
           <motion.div key={mode + start} className={`cal-grid ${mode}`} initial={{ opacity: 0, x: still ? 0 : dir * 28 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: 'easeOut' }}>
             {days.map((d, i) => {
-              const ts = byDay[d] || [], max = mode === 'week' ? Infinity : MAX
+              const ts = byDay[d] || [], own = ts.filter(t => !t.readOnly), max = mode === 'week' ? Infinity : MAX
               return (
                 <div key={d} className={`cal-day ${mode === 'week' || d.startsWith(month) ? '' : 'out'} ${i % 7 > 4 ? 'rest' : ''} ${d === t0 ? 'now' : ''} ${d === day ? 'on' : ''} ${d === over ? 'over' : ''}`}
                   onClick={() => pick(d)} {...target(d, d)}>
@@ -125,13 +138,13 @@ export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef }) {
                     <button className="cal-num" tabIndex={d === day ? 0 : -1} aria-pressed={d === day} aria-current={d === t0 ? 'date' : undefined}
                       aria-label={`${long(d)}, ${ts.length} ${ts.length === 1 ? 'task' : 'tasks'}`}>{+d.slice(8)}</button>
                     <span className="cal-name" aria-hidden>{say(d, { weekday: 'long' })}</span>
-                    {ts.length > 0 && ts.every(isDone) && <Check className="cal-clear" size={13} aria-label="All done" />}
+                    {own.length > 0 && own.every(isDone) && <Check className="cal-clear" size={13} aria-label="All done" />}
                     <button className="cal-add" tabIndex={-1} aria-label={`Add a task on ${long(d)}`} onClick={e => { e.stopPropagation(); pick(d); inputRef.current?.focus() }}><Plus size={13} /></button>
                   </div>
                   {ts.slice(0, max).map(t => (
-                    <div key={t.id} className={`cal-task ${isDone(t) ? 'done' : d < t0 ? 'late' : ''}`} style={{ '--c': color(t) }} {...drag(t)} onDragEnd={() => setOver(null)}>
+                    <div key={t.id} className={`cal-task ${t.readOnly ? 'theirs' : ''} ${isDone(t) ? 'done' : d < t0 && !t.readOnly ? 'late' : ''}`} style={{ '--c': color(t) }} {...drag(t)} onDragEnd={() => setOver(null)}>
                       {mode === 'week' && tick(t)}
-                      <button title={t.title} onClick={e => { e.stopPropagation(); onOpen(t.id) }}>{t.title}</button>
+                      <button title={`${t.time ? `${clock(t.time)} ` : ''}${t.title}${t.from ? `, shared by ${t.from}` : ''}`} onClick={e => { e.stopPropagation(); onOpen(t) }}>{t.time && <b>{clock(t.time)} </b>}{t.title}</button>
                     </div>
                   ))}
                   {ts.length > max && <span className="cal-more">+{ts.length - max}<i> more</i></span>}
@@ -147,9 +160,9 @@ export function CalendarView({ tasks, projects, rowProps, onAdd, inputRef }) {
           <motion.header key={day} initial={{ opacity: 0, y: still ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
             <b>{+day.slice(8)}</b>
             <div><h3>{say(day, { weekday: 'long' })}</h3><p>{day === t0 ? 'Today' : say(day, { month: 'long', year: 'numeric' })}</p></div>
-            {list.length > 0 && <span className="cal-ring" title={`${listDone} of ${list.length} done`}><Ring value={(listDone / list.length) * 100} color="var(--accent)" size={42} /><i>{listDone}/{list.length}</i></span>}
+            {mine.length > 0 && <span className="cal-ring" title={`${listDone} of ${mine.length} done`}><Ring value={(listDone / mine.length) * 100} color="var(--accent)" size={42} /><i>{listDone}/{mine.length}</i></span>}
           </motion.header>
-          <QuickAdd projects={projects} inputRef={inputRef} onAdd={add} defaultProjectId={(projects.find(p => !hidden.includes(p.id)) || projects[0])?.id} defaultDue={day} />
+          <QuickAdd projects={projects} inputRef={inputRef} onAdd={add} defaultProjectId={(projects.find(p => !hidden.includes(p.id)) || projects[0])?.id} defaultDue={day} pickTime />
           {list.length ? <ul>{list.map(row)}</ul> : <p className="cal-quiet">{day < t0 ? 'Nothing was due on this day.' : 'An open day. Keep it that way, or give it something to hold.'}</p>}
         </section>
 
