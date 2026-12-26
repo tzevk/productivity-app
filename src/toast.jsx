@@ -9,16 +9,16 @@ const emit = t => listeners.forEach(fn => fn({ id: Math.random().toString(36).sl
 export const notify = (title, type = 'success', detail = '') => emit({ title, type, detail })
 export const ask = (title, { detail = '', yes = 'Delete', no = 'Keep it' } = {}) =>
   new Promise(resolve => emit({ title, detail, type: 'ask', yes, no, resolve }))
-// askText('Name your project', { placeholder }) resolves the trimmed text, or null.
-export const askText = (title, { detail = '', placeholder = '', yes = 'Create', no = 'Cancel' } = {}) =>
-  new Promise(resolve => emit({ title, detail, placeholder, type: 'ask', input: true, yes, no, resolve: v => resolve(typeof v === 'string' && v.trim() ? v.trim() : null) }))
+// askText('Name your project', { placeholder, value }) resolves the trimmed text, or null.
+export const askText = (title, { detail = '', placeholder = '', value = '', yes = 'Create', no = 'Cancel' } = {}) =>
+  new Promise(resolve => emit({ title, detail, placeholder, value, type: 'ask', input: true, yes, no, resolve: v => resolve(typeof v === 'string' && v.trim() ? v.trim() : null) }))
 
 function AskBody({ t, close }) {
   const ref = useRef(null)
   const done = () => close(t, t.input ? ref.current.value : true)
   return (
     <form className="toast-ask" onSubmit={e => { e.preventDefault(); done() }} onKeyDown={e => e.key === 'Escape' && close(t, false)}>
-      {t.input && <input ref={ref} autoFocus placeholder={t.placeholder} aria-label={t.title} maxLength={100} />}
+      {t.input && <input ref={ref} autoFocus placeholder={t.placeholder} defaultValue={t.value} aria-label={t.title} maxLength={100} />}
       <div className="toast-actions">
         <button type="button" className="ghost sm" onClick={() => close(t, false)}>{t.no}</button>
         <button type="submit" className={`sm ${t.input ? 'primary' : 'toast-yes'}`} autoFocus={!t.input}>{t.yes}</button>
