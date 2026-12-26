@@ -27,6 +27,7 @@ async function build({ view, tasks, projects, byId }) {
     }
     case 'today': return { title: 'Today', subtitle: sub, sections: [{ table: taskTable(tasks.filter(t => (t.due && t.due <= t0 && t.status !== 'done') || t.status === 'doing'), byId) }] }
     case 'upcoming': return { title: 'Upcoming', subtitle: sub, sections: [{ table: taskTable(tasks.filter(t => t.status !== 'done' && t.due > t0).sort((a, b) => a.due.localeCompare(b.due)), byId) }] }
+    case 'calendar': return { title: 'Calendar', subtitle: sub, sections: [{ table: taskTable(tasks.filter(t => t.due).sort((a, b) => a.due.localeCompare(b.due)), byId) }] }
     case 'all': return { title: 'All tasks', subtitle: sub, sections: projects.map(p => ({ heading: p.name, table: taskTable(tasks.filter(t => t.projectId === p.id), byId) })) }
     case 'insights': {
       const days = [...Array(14)].map((_, i) => addDays(i - 13))

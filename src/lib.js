@@ -12,6 +12,8 @@ export async function api(path, { method = 'GET', body } = {}) {
 export const iso = d => {
   const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10)
 }
+// A stored 'yyyy-mm-dd' as local midnight; new Date(day) would be UTC and show the previous day west of it.
+export const local = day => new Date(`${day}T00:00`)
 export const today = () => iso(new Date())
 export const addDays = (n, from = new Date()) => { const d = new Date(from); d.setDate(d.getDate() + n); return iso(d) }
 
@@ -22,8 +24,8 @@ export function dueLabel(due) {
   if (diff === 1) return { text: 'Tomorrow', tone: 'soon' }
   if (diff === -1) return { text: 'Yesterday', tone: 'late' }
   if (diff < 0) return { text: `${-diff}d overdue`, tone: 'late' }
-  if (diff < 7) return { text: new Date(due).toLocaleDateString(undefined, { weekday: 'short' }), tone: 'soon' }
-  return { text: new Date(due).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), tone: '' }
+  if (diff < 7) return { text: local(due).toLocaleDateString(undefined, { weekday: 'short' }), tone: 'soon' }
+  return { text: local(due).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), tone: '' }
 }
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']

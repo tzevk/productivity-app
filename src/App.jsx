@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BookMarked, ListChecks, Sprout, UserRound, Mail, LockKeyhole, Eye, EyeOff, AlertCircle, CheckCircle2, Loader2, ArrowRight, Menu, Inbox as InboxIcon, FolderOpen } from 'lucide-react'
 import { Toaster, notify, ask as askToast, askText } from './toast'
-import { Sun, CalendarDays, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2, Paperclip, ChevronDown, ChevronRight, Filter } from 'lucide-react'
-import { api, today, addDays, iso } from './lib'
+import { Sun, CalendarDays, CalendarRange, Inbox, BarChart3, Plus, LogOut, List, Columns3, Search, Command, Trash2, FolderKanban, Upload, X, Shield, StickyNote, Repeat, Quote, Briefcase, BookOpen, Moon, SunMoon, Palette as PaletteIcon, Check, Users, Eye as EyeIcon, Timer, Library as LibraryIcon, Table2, Paperclip, ChevronDown, ChevronRight, Filter } from 'lucide-react'
+import { api, today, addDays, iso, local } from './lib'
 import { useWorkspace } from './store'
 import { Notes, Habits, HabitStrip, useHabits, QuoteCard, Daily } from './spaces'
 import { Plans } from './plans'
+import { CalendarView } from './calendar'
 import { Journal } from './journal'
 import { People, ShareButton } from './people'
 import { Pomodoro, ArtBackdrop, TodayHero } from './pomodoro'
@@ -106,6 +107,7 @@ function Auth({ onAuth }) {
 }
 const EPIGRAPHS = {
   upcoming: 'The days ahead, laid out like stepping stones.',
+  calendar: 'The whole month at a glance, with room to breathe.',
   all: 'Everything you have promised yourself, gathered in one place.',
   notes: 'Small thoughts, kept before they fly away.',
   habits: 'Tiny, faithful things, done again tomorrow.',
@@ -171,6 +173,7 @@ function Workspace({ user, onLogout }) {
       if (e.key === 'b') setLayout(l => (l === 'list' ? 'board' : 'list'))
       if (e.key === 't') setView({ type: 'today' })
       if (e.key === 'u') setView({ type: 'upcoming' })
+      if (e.key === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey) setView({ type: 'calendar' })
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [])
@@ -212,6 +215,7 @@ function Workspace({ user, onLogout }) {
   const paletteItems = [
     { key: 'v-today', label: 'Today', hint: 'T', icon: <Sun size={14} />, run: () => setView({ type: 'today' }) },
     { key: 'v-up', label: 'Upcoming', hint: 'U', icon: <CalendarDays size={14} />, run: () => setView({ type: 'upcoming' }) },
+    { key: 'v-cal', label: 'Calendar', hint: 'C', icon: <CalendarRange size={14} />, run: () => setView({ type: 'calendar' }) },
     { key: 'v-all', label: 'All tasks', icon: <Inbox size={14} />, run: () => setView({ type: 'all' }) },
     { key: 'v-pomo', label: 'Pomodoro', icon: <Timer size={14} />, run: () => setView({ type: 'pomodoro' }) },
     { key: 'v-notes', label: 'Notes', icon: <StickyNote size={14} />, run: () => setView({ type: 'notes' }) },
@@ -237,11 +241,11 @@ function Workspace({ user, onLogout }) {
     </button>
   )
   const hour = new Date().getHours()
-  const pageName = project ? project.name : { today: 'Today', upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin', notes: 'Notes',
+  const pageName = project ? project.name : { today: 'Today', upcoming: 'Upcoming', calendar: 'Calendar', all: 'All tasks', insights: 'Insights', admin: 'Admin', notes: 'Notes',
     habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily quote', people: 'People', pomodoro: 'Pomodoro', library: 'Library' }[view.type]
   useEffect(() => { document.title = `${pageName || 'Orbit'} | Orbit` }, [pageName])
   const title = project ? project.name : { today: `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user.name.split(' ')[0]}`,
-    upcoming: 'Upcoming', all: 'All tasks', insights: 'Insights', admin: 'Admin', people: 'People and sharing', pomodoro: '', library: 'Library', notes: 'Notes', habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily' }[view.type]
+    upcoming: 'Upcoming', calendar: 'Calendar', all: 'All tasks', insights: 'Insights', admin: 'Admin', people: 'People and sharing', pomodoro: '', library: 'Library', notes: 'Notes', habits: 'Habits', business: 'Business plans', journal: 'Journal', daily: 'Daily' }[view.type]
 
   return (
     <div className="app">
@@ -260,6 +264,7 @@ function Workspace({ user, onLogout }) {
         {!collapsed.plan && <>
         {nav('today', 'Today', Sun, counts.today)}
         {nav('upcoming', 'Upcoming', CalendarDays, counts.upcoming)}
+        {nav('calendar', 'Calendar', CalendarRange)}
         {nav('all', 'All tasks', Inbox, counts.all)}
         </>}
         {section('projects', 'Projects', <button className="icon xs" onClick={newProject} title="New project"><Plus size={13} /></button>)}
@@ -339,7 +344,8 @@ function Workspace({ user, onLogout }) {
               </div>
             </header>}
 
-            {view.type === 'admin' ? <Admin me={user} /> : view.type === 'people' ? <People onChange={ws.reload} /> : view.type === 'pomodoro' ? <Pomodoro tasks={tasks} /> : view.type === 'library' ? <Library /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
+            {view.type === 'calendar' ? (ws.loading ? <Skeleton /> : <CalendarView tasks={tasks} projects={projects} rowProps={rowProps} onAdd={ws.addTask} inputRef={addRef} />)
+              : view.type === 'admin' ? <Admin me={user} /> : view.type === 'people' ? <People onChange={ws.reload} /> : view.type === 'pomodoro' ? <Pomodoro tasks={tasks} /> : view.type === 'library' ? <Library /> : view.type === 'notes' ? <Notes /> : view.type === 'habits' ? <Habits habits={habits} />
               : view.type === 'business' ? <Plans /> : view.type === 'daily' ? <Daily /> : view.type === 'journal' ? <Journal /> : view.type === 'insights' ? <Insights tasks={tasks} projects={projects} open={id => setView({ type: 'project', id })} /> : (
               <>
                 {view.type === 'today' && <>
@@ -380,7 +386,7 @@ function Workspace({ user, onLogout }) {
             )}
           </motion.div>
         </AnimatePresence>
-        {['today', 'upcoming', 'all', 'project'].includes(view.type) && <p className="hints muted small"><b>N</b> new task <b>/</b> filter <b>B</b> board <b>T</b> today <b>U</b> upcoming <b>Cmd K</b> jump</p>}
+        {['today', 'upcoming', 'calendar', 'all', 'project'].includes(view.type) && <p className="hints muted small"><b>N</b> new task <b>/</b> filter <b>B</b> board <b>T</b> today <b>U</b> upcoming <b>C</b> calendar <b>Cmd K</b> jump</p>}
       </main>
 
       <AnimatePresence>
@@ -413,7 +419,7 @@ function Grouped({ tasks, rowProps }) {
   tasks.forEach(t => { (groups[t.due] ||= []).push(t) })
   return Object.keys(groups).sort().map(d => (
     <section key={d}>
-      <h2>{new Date(d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}</h2>
+      <h2>{local(d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}</h2>
       <TaskList tasks={groups[d]} {...rowProps} />
     </section>
   ))
@@ -441,7 +447,7 @@ function Insights({ tasks, projects, open }) {
           <div key={d} className="barcol" title={`${d}: ${done[i]}`}>
             <span className="small muted">{done[i] || ''}</span>
             <motion.div className="barv" initial={{ height: 0 }} animate={{ height: `${(done[i] / max) * 100}%` }} transition={{ delay: i * 0.03 }} />
-            <span className="small muted">{new Date(d).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+            <span className="small muted">{local(d).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
           </div>
         ))}
       </div>
