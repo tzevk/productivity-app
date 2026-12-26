@@ -40,7 +40,7 @@ async function build({ view, tasks, projects, byId }) {
       ] }
     }
     case 'notes': {
-      const notes = await api('notes')
+      const notes = (await api('notes')).filter(n => !n.shared)
       return { title: 'Notes', subtitle: sub, sections: notes.map(n => ({ heading: n.title || 'Untitled', text: [n.body] })) }
     }
     case 'habits': {

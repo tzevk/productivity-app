@@ -49,6 +49,8 @@ export default handler(async (req, res, uid) => {
     await d.collection('projects').updateMany({ userId: other }, { $pull: { sharedWith: uid } })
     await d.collection('plans').updateMany({ userId: uid }, { $pull: { sharedWith: other } })
     await d.collection('plans').updateMany({ userId: other }, { $pull: { sharedWith: uid } })
+    await d.collection('notes').updateMany({ userId: uid }, { $pull: { sharedWith: other } })
+    await d.collection('notes').updateMany({ userId: other }, { $pull: { sharedWith: uid } })
     await d.collection('users').updateOne({ _id: uid }, { $pull: { calendarSharedWith: other } })
     await d.collection('users').updateOne({ _id: other }, { $pull: { calendarSharedWith: uid } })
     await col.deleteOne({ _id: id })

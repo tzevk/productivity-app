@@ -20,7 +20,7 @@ export function People({ onChange }) {
     setBusy(true)
     try {
       const r = await api('connections', { method: 'POST', body: { identifier: who } })
-      notify(r.accepted ? `You are now connected with ${r.name}` : `Request sent to ${r.name}`, 'success', r.accepted ? 'You can share projects with each other.' : 'They will see it on their People page.')
+      notify(r.accepted ? `You are now connected with ${r.name}` : `Request sent to ${r.name}`, 'success', r.accepted ? 'You can share projects, plans and notes with each other.' : 'They will see it on their People page.')
       setWho(''); load()
     } catch (e) { notify('Could not send the request', 'error', e.message) } finally { setBusy(false) }
   }
@@ -48,14 +48,14 @@ export function People({ onChange }) {
   )
   return (
     <div className="people">
-      <p className="lede">Connect with someone, then choose which projects, plans or calendar they can read. Nothing is shared until you tick their name in a Share menu.</p>
+      <p className="lede">Connect with someone, then choose which projects, plans, notes or calendar they can read. Nothing is shared until you tick their name in a Share menu.</p>
       <form className="block connect" onSubmit={send}>
         <UserPlus size={17} />
         <input value={who} onChange={e => setWho(e.target.value)} placeholder="Their username or email" aria-label="Username or email" />
         <button className="btn primary sm" disabled={busy}>Send request</button>
       </form>
       {!list ? <p className="muted">Opening your address book.</p> : !list.length ? (
-        <EmptyState icon={Users} title="No one here yet" text="Send a request above. Once they accept, you can share projects with them." />
+        <EmptyState icon={Users} title="No one here yet" text="Send a request above. Once they accept, you can share projects, plans and notes with them." />
       ) : <>
         {groups.incoming.length > 0 && <><h3 className="section-h">Waiting for you</h3>
           {groups.incoming.map(c => row(c, <div className="row gap4"><button className="btn primary sm" onClick={() => accept(c)}><Check size={13} />Accept</button><button className="icon xs" aria-label="Decline" onClick={() => remove(c)}><X size={13} /></button></div>))}</>}

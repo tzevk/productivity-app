@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Pin, Trash2, Search, Check, ChevronLeft, ChevronRight, Heart, Copy, Flame, NotebookPen, Sprout, Quote } from 'lucide-react'
+import { Plus, Pin, Trash2, Search, Check, ChevronLeft, ChevronRight, Heart, Copy, Flame, NotebookPen, Sprout, Quote, Eye, Users } from 'lucide-react'
 import { notify, ask } from './toast'
 import { EmptyState } from './App'
+import { ShareButton } from './people'
 import { api, today, addDays } from './lib'
 import { QUOTES, quoteIndex, AFFIRMATIONS, affirmationIndex } from './quotes'
 
@@ -27,7 +28,8 @@ export function Notes() {
   if (!items) return <div className="skel tall" />
   const list = items.filter(n => `${n.title} ${n.body}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (b.pinned - a.pinned) || new Date(b.updatedAt) - new Date(a.updatedAt))
-  const current = items.find(n => n.id === openId)
+  const mine = list.filter(n => !n.shared), theirs = list.filter(n => n.shared)
+  const current = items.find(n => n.id === openId), ro = !!current?.shared
   const create = async () => setOpenId((await add({ title: '', body: '' })).id)
   return (
     <div className="notes-wrap">
@@ -38,39 +40,48 @@ export function Notes() {
       {!items.length && <EmptyState icon={NotebookPen} title="Your notes live here" text="Meeting notes, ideas, decisions, drafts. Everything you want to keep, in one quiet place."
         action={<button className="btn primary" onClick={create}><Plus size={15} />Write your first note</button>} />}
       {items.length > 0 && !list.length && <p className="empty">No notes match "{q}".</p>}
+      {[mine, theirs].map((group, g) => (g === 0 || group.length > 0) && <div key={g}>
+      {g === 1 && <div className="label shared-label">Shared with me</div>}
       <div className="masonry">
         <AnimatePresence>
-          {list.map((n, i) => (
+          {group.map((n, i) => (
             <motion.button key={n.id} layout className={`note-card tint-${n.color}`} onClick={() => setOpenId(n.id)}
               initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ delay: i * 0.02 }}>
               {n.pinned && <Pin size={12} className="pin" />}
               <h3>{n.title || 'Untitled'}</h3>
               <p>{n.body.slice(0, 220) || 'Empty note'}</p>
               <span className="muted small">{new Date(n.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+              {n.shared ? <span className="muted small row gap4"><Eye size={12} />Shared by {n.ownerName}</span>
+                : n.sharedWith?.length > 0 && <span className="muted small row gap4"><Users size={12} />Shared with {n.sharedWith.length}</span>}
             </motion.button>
           ))}
         </AnimatePresence>
       </div>
+      </div>)}
       <AnimatePresence>
         {current && (
           <>
             <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpenId(null)} />
             <motion.div className={`editor tint-${current.color}`} initial={{ opacity: 0, y: 20, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.98 }} transition={{ type: 'spring', stiffness: 380, damping: 32 }}>
-              <div className="row between">
+              {ro ? <div className="row between">
+                <p className="shared-by"><Eye size={13} />Shared by {current.ownerName}. Only they can make changes.</p>
+                <button className="btn sm" onClick={() => setOpenId(null)}>Close</button>
+              </div> : <div className="row between editor-bar">
                 <div className="row gap4">
                   {NOTE_TINTS.map(t => <button key={t} className={`tint-dot tint-${t} ${current.color === t ? 'on' : ''}`} onClick={() => update(current.id, { color: t })} />)}
                 </div>
                 <div className="row gap4">
+                  <ShareButton project={{ name: current.title || 'Untitled', sharedWith: current.sharedWith }} noun="note" onSave={ids => update(current.id, { sharedWith: ids })} />
                   <button className={`icon ${current.pinned ? 'active' : ''}`} title="Pin" onClick={() => update(current.id, { pinned: !current.pinned })}><Pin size={14} /></button>
                   <button className="icon danger" title="Delete" onClick={async () => { if (!(await ask('Delete this note?'))) return; remove(current.id).then(() => notify('Note deleted', 'success')).catch(e => notify('Could not delete the note', 'error', e.message)); setOpenId(null) }}><Trash2 size={14} /></button>
                   <button className="btn sm" onClick={() => { setOpenId(null); notify('Note saved', 'success') }}>Done</button>
                 </div>
-              </div>
-              <input className="etitle" key={`t${current.id}`} defaultValue={current.title} placeholder="Title" autoFocus={!current.title}
-                onBlur={e => e.target.value !== current.title && update(current.id, { title: e.target.value })} />
-              <textarea className="ebody" key={`b${current.id}`} defaultValue={current.body} placeholder="Begin writing"
-                onBlur={e => e.target.value !== current.body && update(current.id, { body: e.target.value })} />
+              </div>}
+              <input className="etitle" key={`t${current.id}`} defaultValue={current.title} placeholder={ro ? 'Untitled' : 'Title'} readOnly={ro} autoFocus={!ro && !current.title}
+                onBlur={e => !ro && e.target.value !== current.title && update(current.id, { title: e.target.value })} />
+              <textarea className="ebody" key={`b${current.id}`} defaultValue={current.body} placeholder={ro ? 'Empty note' : 'Begin writing'} readOnly={ro}
+                onBlur={e => !ro && e.target.value !== current.body && update(current.id, { body: e.target.value })} />
             </motion.div>
           </>
         )}

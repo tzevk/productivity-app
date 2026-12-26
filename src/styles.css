@@ -1234,3 +1234,8 @@ form.add::before, form.add::after { display: none !important; }
 .cal-task.theirs { cursor: pointer; border-left-style: dotted; background: color-mix(in srgb, var(--c) 7%, var(--raised)); }
 .cal-task b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cal-row.theirs { cursor: default; } .cal-row-text small b { font-weight: 600; color: var(--ink-2); }
+/* In the note editor the share menu hangs from the editor itself, so it never runs off a phone screen. */
+.editor-bar { flex-wrap: wrap; gap: 8px; }
+.editor .share-wrap { position: static; }
+.editor .share-menu { left: auto; right: 18px; top: 60px; max-height: 50vh; overflow-y: auto; }
+@media (max-width: 760px) { .editor .share-menu { top: 84px; } }
